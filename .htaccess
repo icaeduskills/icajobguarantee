@@ -1,0 +1,70 @@
+# Block access to hidden files and sensitive configuration files
+<FilesMatch "(^\.env|composer\.(json|lock)|package\.(json|lock)|artisan|\.git|\.yml|\.yaml|\.ini|\.log)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Block direct access to PHP source code and internal framework folders
+RedirectMatch 404 ^/(app|bootstrap|config|database|resources|routes|vendor)/
+RedirectMatch 404 ^/storage/(framework|logs)/
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # 1. --- FORCE HTTPS AND WWW REDIRECTION ---
+    # Redirects all traffic (http://, non-www) to https://www.icajobguarantee.com/
+    RewriteCond %{HTTPS} off [OR]
+    RewriteCond %{HTTP_HOST} !^www\. [NC]
+    RewriteRule ^(.*)$ https://www.icajobguarantee.com/$1 [L,R=301]
+    # ----------------------------------------
+    
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+
+    # Never Remove this
+    RewriteEngine On
+    Redirect 301 /Verify/OnlineCertificateView.aspx https://student.icajobguarantee.com/verify/certificateverification.aspx
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    # Never Remove this
+</IfModule>
+
+
+# Please do not remove
+Redirect 301 /franchise-opportunity https://franchise.icajobguarantee.com/
+# Please do not remove
+
+
