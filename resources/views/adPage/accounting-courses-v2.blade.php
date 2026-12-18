@@ -19,7 +19,7 @@
         margin-top: 10px;
 
         position: relative;
-
+        left : right;
     }
 
     .placement-student-name {
