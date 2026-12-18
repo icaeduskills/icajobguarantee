@@ -11,7 +11,7 @@
 <head>
   <!-- favicon -->
   <link rel="icon" href="{{ asset('assets/images/favicon.ico') }}">
-  <!-- theme meta -->
+  <!-- theme metaaaa -->
   <title>{{ isset($contentMain->title)?$contentMain->title:'Accounts | Finance | Taxation | Courses | Training Institute' }}</title>
     <meta name="description" content="{{ isset($contentMain->meta_description)?$contentMain->meta_description:'' }}" />
     <link rel="canonical" href="{{url()->current()}}"/>
