@@ -1,0 +1,312 @@
+div#main-menu {
+  color: #fff;
+  overflow: hidden;
+  height: 84px;
+}
+
+.form_wizerd_header {
+  margin-top: 5px;
+}
+.wizerd_header {
+  background: #ffffff;
+  color: #393185;
+  padding: 20px 0;
+  position: relative;
+  margin: 10px 0;
+  display: inline;
+  border-top: 1px solid;
+  border-bottom: 1px solid;
+}
+  
+  .wizerd_header.active,.wizerd_header.activeted {
+    background: linear-gradient(to right, #616dfd 0%, #393185 51%, #616dfd 100%);
+    color: #fff;
+    padding: 21px 0;
+    border: none;
+  }
+  
+  .wizerd_header span {
+    font-size: 26px;
+    display: inline-flex;
+    font-weight: 800;
+    margin-right: 12px;
+    padding: 12px;
+    vertical-align: middle;
+  }
+  
+  .wizerd_header h4 {
+    display: inline;
+    font-size: 20px;
+    line-height: 0;
+    padding: 0 25px;
+  }
+  
+  .wizerd_header::after {
+    content: "";
+    position: absolute;
+    right: -53px;
+    width: 53px;
+    height: 61px;
+    background-image: url('/assets/images/shape-before.png');
+    background-size: cover;
+    background-repeat: no-repeat;
+    top: 0;
+  }
+
+  .wizerd_header.active::before {
+    content: "";
+    position: absolute;
+    right: -53px;
+    width: 53px;
+    height: 61px;
+    background-image: url('/assets/images/shape-before.png');
+    background-size: cover;
+    background-repeat: no-repeat;
+    top: 0;
+  }
+
+  .wizerd_header.active::after {
+    content: "";
+    position: absolute;
+    right: -53px;
+    width: 53px;
+    height: 61px;
+    background-image: url('/assets/images/shape-after.png');
+    background-size: cover;
+    background-repeat: no-repeat;
+    top: 0;
+    z-index: 8;
+  }
+
+  .wizerd_header::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    background-image: url('/assets/images/shape-before.png');
+    background-size: cover;
+    background-repeat: no-repeat;
+    top: -1px;
+    width: 55px;
+    height: 63px;
+  }
+  .occupation_wrap {
+    padding: 15px 28px;
+    border: 1px solid #d2d5ff;
+    background: #f6f8ff;
+    border-radius: 3px;
+  }
+  
+  .parent_occupation:checked + .occupation_wrap {
+    background: #ccc;
+  }
+  
+  .welcome_message_wrap {
+    border: 2px solid #4949b5;
+    border-radius: 10px;
+    display: none;
+    height: 100%;
+    padding: 20px;
+    box-shadow: 0px 0px 6px 1px #c1bbff;
+  }
+
+  .welcome_message_wrap.active{
+    display: block;
+  }
+  
+  .welcome_message h2 {
+    line-height: 620px;
+    color: #3d3890;
+  }
+
+  .form-wizard-next-btn,.form-wizard-previous-btn {
+    background-color: #393185;
+    color: #fff;
+    padding: 11px 60px;
+    border-radius: 4px;
+  }
+  .formFieldKnowAboutIca span{
+    width: 45%;
+    display: inline-flex;
+  }
+  .formFieldParentOccupation span {
+    padding: 0;
+    display: inline-flex;
+    width: 100%;
+    float: left;
+    font-size: 14px;
+  }
+
+  .welcome_screen {
+    height: 100%;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0px 0px 6px 1px #c1bbff;
+  }
+
+  .wizerd_welcome_screen h1 {
+    font-size: 40px;
+    font-weight: 800;
+    color: #214b96;
+    margin: 20px 0;
+  }
+
+  .wizerd_welcome_screen .subheading h3 {
+    font-size: 35px;
+    color: #214b96;
+    font-weight: 800;
+  }
+
+  .wizerd_welcome_screen .subheading h5 {
+    color: #214b96;
+    font-weight: 800;
+  }
+
+  .course_selection {
+    display: flex;
+    width: 70%;
+    margin: 30px auto;
+   } 
+  .textarea_form-field{
+      border: 1px solid #d2d5ff;
+      padding: 0 15px;
+      border-radius: 4px;
+      font-size: 18px;
+      color: #555bd9;
+      background-color: #f6f8ff;
+      width: 100%;
+  }
+  #global_other_details_form label.couse_input_label {
+    width: 100%;
+    height: 150px;
+    background: #e8f0ff;
+    color: #214b96;
+    font-size: 23px;
+    line-height: 29px;
+    padding: 58px 10px;
+    box-shadow: 0px 0px 4px 2px #beb2dd8a;
+    border-radius: 5px;
+  }
+ 
+  .course_selection input{
+    visibility: hidden;
+  }
+
+  .course_selection input[type="radio"]:checked+.course_selection label {
+    background-color: #bbb;
+  }
+
+  .list-group-item {
+    padding: 0;
+  }
+
+  .list-group-item-label {
+    width: 100%;
+    padding: 16px 31px;
+    margin-bottom: 0;
+  }
+
+  .form-check-input {
+    left: 30px;
+    top: 15px;
+  }
+
+  .form-wizard-previous-btn, .form-wizard-next-btn {
+    color: #fff !important;
+    border: none;
+  }
+
+  .course_list {
+    display: none;
+  }
+  .wizerd_group {
+    border: 1px solid #afc8ff;
+    box-shadow: 0 0 5px 2px #d1caff;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .wizerd_panel_header {
+    padding: 8px 0;
+    background: #574cbb;
+  }
+
+  .wizerd_panel_header .heading {
+    color: #ffffff;
+  }
+
+  .wizerd_fieldset {
+    padding: 20px;
+  }
+  .lead_prefarence_tab_container {
+    padding: 20px;
+  }
+
+  .add_more_role_btn,.remove_role_btn {
+    padding: 13px 15px;
+    background: #393185;
+    color: #fff;
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 15px;
+    border-radius: 3px;
+  }
+
+  .remove_role_btn {
+    background: rgb(235, 59, 59);
+  }
+
+  .add_more_role_btn:hover {
+    color: #fff;
+  }
+  .job_role_elem {
+    margin-top: 5px;
+  }
+
+  .justify-content-center{
+    justify-content: center;
+  }
+
+  @media screen and (max-width: 1024px) {
+    .wizerd_header h4 {
+      display: inline;
+      font-size: 12px;
+      line-height: 0;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    .not_in_mobile {
+      display: none;
+    }
+    .field_checkbox_group label {
+      display: block;
+    }
+
+    .form-wizard-next-btn, .form-wizard-previous-btn {
+      padding: 11px 50px;
+    }
+    .wizerd_panel_header {
+      padding: 10px;
+      background: #574cbb;
+    }
+  }
+
+  @media screen and (max-width: 991px) {
+    .navbar-brand img {
+        width: 40%;
+    }
+    
+  }
+  
+  @media screen and (max-width: 1024px) {
+    .lead_prefarence_tab h2 {
+      font-size: 28px;
+    } 
+    .wizerd_header h4 {
+        padding: 0 15px;
+    }
+    .wizerd_header.active::after {
+      right: -53px;
+      width: 55px;
+    }
+  }

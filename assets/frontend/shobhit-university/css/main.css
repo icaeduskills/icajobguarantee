@@ -1,0 +1,712 @@
+.btn-shobhit-dark{
+	background-color: #106446;
+    color: #fff !important;
+    padding: 10px 19px;
+    margin-bottom: 5px;
+}
+.btn-shobhit-light{
+	background-color: #fff;
+    color:  #106446 !important;
+    padding: 10px 19px;
+    margin-bottom: 5px;
+}
+
+body{
+	font-family: "Zalando Sans Expanded", sans-serif;
+	font-optical-sizing: auto;
+	font-style: normal;
+  font-weight: 400 !important;
+}
+
+.banner-section {
+  background-size: cover;
+  background-position: center;
+  padding: 104px 0;
+  position: relative;
+}
+
+/* Banner Heading */
+.banner-heading {
+  color: #fff;
+  font-size: 2.6rem;
+  line-height: 58px;
+  font-family: "Zalando Sans Expanded", sans-serif;
+   margin-bottom: 10px;
+}
+
+/* Banner Paragraph */
+.banner-section p {
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  font-weight: 200;
+  line-height: 28px;
+  color: #fff;
+  max-width: 700px;
+  margin: 0 auto;
+  margin-bottom: 10px;
+}
+
+/* Bottom Graphic */
+.banner-section .banner-bottom {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+}
+
+/* =========================
+   Responsive Styles
+   ========================= */
+
+/* Tablets (1024px and below) */
+@media (max-width: 1024px) {
+  .banner-heading {
+    font-size: 4.2rem;
+    line-height: 72px;
+  }
+
+  .banner-section {
+    padding: 183px 0 100px 0;
+    text-align: center;
+  }
+
+  .banner-section p {
+    font-size: 0.85rem;
+    line-height: 26px;
+  }
+}
+
+/* Mobile Devices (768px and below) */
+@media (max-width: 768px) {
+  .banner-heading {
+    font-size: 3.5rem;
+    line-height: 69px;
+  }
+
+  .banner-section {
+    padding: 165px 0px 100px 0px;
+    text-align: center;
+  }
+
+  .banner-section p {
+    font-size: 0.8rem;
+    line-height: 24px;
+    padding: 0 10px;
+  }
+}
+
+/* Small Mobile (480px and below) */
+@media (max-width: 480px) {
+  .banner-heading {
+    font-size: 2.2rem;
+    line-height: 38px;
+  }
+
+  .banner-section {
+    padding: 137px 0px 48px 0px;
+    text-align: center;
+  }
+
+  .banner-section p {
+    font-size: 0.75rem;
+    line-height: 22px;
+  }
+}
+
+
+.section-why{
+	padding: 4rem 0;
+}
+.section-why h2{
+	color: #074A32;
+	font-size: 2.4rem;
+	font-weight: 500;
+	font-family: "Zalando Sans Expanded", sans-serif;
+}
+
+.section-why .courses-list{
+	padding: 0;
+    margin-left: 13px;
+    margin-top: 41px;
+    list-style: none;
+}
+.section-why .courses-list li{
+	background-color: #fff;
+    padding: 12px 0 12px 33px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    color: #074A32;
+	margin-bottom: 10px;
+	position: relative;
+}
+.section-why .courses-list li i{
+	color: #fff;
+    background-color: #074a32;
+    position: absolute;
+    left: -15px;
+    top: 19px;
+    padding: 4px 8px;
+    border-radius: 5px;
+}
+
+
+
+
+
+
+
+
+
+
+
+.section-training-process{
+	padding: 4rem;
+}
+.section-training-process h2{
+	color: #074A32;
+	font-size: 2.4rem;
+	font-weight: 500;
+	font-family: "Zalando Sans Expanded", sans-serif;
+}
+.section-training-process .step-box{
+	text-align: center;
+  font-weight: 400;
+}
+
+.section-training-process .step-box h5{
+	color: #074A32;
+	font-weight: 500;
+	font-family: "Zalando Sans Expanded", sans-serif;
+}
+
+.section-training-process .trainer-box img {
+  position: relative;
+  animation: floatTopLeft 1.5s ease-in-out forwards;
+}
+
+/* Keyframes for smooth top-left movement */
+@keyframes floatTopLeft {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0; /* optional fade-in effect */
+  }
+  100% {
+    transform: translate(-15px, -15px); /* final top-left position */
+    opacity: 1;
+  }
+}
+
+
+
+
+
+
+.section-sertifications{
+	padding: 4rem 0;
+}
+
+
+
+
+.testimonial-section {
+      padding: 60px 20px;
+      background: #eafaf6;
+      text-align: center;
+      border-left: 1px solid #f4cfc7;
+      border-right: 1px solid #f4cfc7;
+    }
+
+    .testimonial-section h2 {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 40px;
+      color: #000;
+    }
+
+    /* Swiper Container */
+    .swiper {
+      padding-bottom: 60px;
+    }
+
+    /* Testimonial Card */
+    .testimonial-card {
+      position: relative;
+      background: #fff;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      text-align: left;
+      margin: 0 15px;
+      height: 100%;
+	    min-height: 309px;
+    }
+
+    /* Stars */
+    .stars {
+      color: #ffc107;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    /* Testimonial Text */
+    .testimonial-text {
+      font-size: 15px;
+      font-weight: 400;
+      color: #555;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* User Info */
+    .user-info {
+      display: flex;
+      align-items: center;
+      margin-top: 30px;
+      gap: 12px;
+    }
+
+    .user-info img {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #ccc;
+    }
+
+    .user-info h6 {
+      margin: 0;
+      font-weight: 600;
+      color: #000;
+      font-size: 16px;
+    }
+
+    .user-info span {
+      font-size: 14px;
+      color: #666;
+    }
+
+    /* Enquire Button */
+    .enquire-btn {
+      background: #004d26;
+      color: #fff;
+      border: none;
+      padding: 12px 35px;
+      border-radius: 6px;
+      margin-top: 30px;
+      font-size: 16px;
+      transition: 0.3s ease;
+    }
+
+    .enquire-btn:hover {
+      background: #1f8f75;
+	  color: #fff !important;
+    }
+
+    /* Swiper Navigation Buttons */
+    .swiper-button-prev,
+    .swiper-button-next {
+      color: #004d26;
+      transition: color 0.3s ease;
+    }
+
+    .swiper-button-prev:hover,
+    .swiper-button-next:hover {
+      color: #1f8f75;
+    }
+
+    /* Pagination Dots */
+    .swiper-pagination-bullet {
+      background: #004d26;
+      opacity: 0.6;
+    }
+
+    .swiper-pagination-bullet-active {
+      background: #1f8f75;
+      opacity: 1;
+    }
+
+    /* Responsive Fix */
+    @media (max-width: 767px) {
+      .testimonial-card {
+        margin: 0 5px;
+      }
+    }
+
+
+
+
+
+	.about-section {
+      padding: 60px 20px;
+      position: relative;
+      border-left: 1px solid #f4cfc7;
+      border-right: 1px solid #f4cfc7;
+    }
+
+    
+
+    /* Content Section */
+    .about-content h6 {
+      color: #00713d;
+      font-weight: 600;
+      margin-bottom: 10px;
+	  text-align: left;
+	  font-family: "Zalando Sans Expanded", sans-serif;
+    }
+
+    .about-content h2 {
+      font-size: 32px;
+      font-weight: 700;
+      color: #004d26;
+      margin-bottom: 20px;
+	  font-family: "Zalando Sans Expanded", sans-serif;
+    }
+
+    .about-content p {
+      color: #555;
+      line-height: 1.7;
+      font-size: 16px;
+      font-weight: 400;
+    }
+
+    /* Enquire Button */
+    .enquire-btn {
+      background: #004d26;
+      color: #fff;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 6px;
+      margin-top: 20px;
+      font-size: 16px;
+      transition: 0.3s ease-in-out;
+    }
+
+    .enquire-btn:hover {
+      background: #1f8f75;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991px) {
+      .small-image {
+        position: static;
+        display: block;
+        margin: 20px auto 0;
+      }
+
+      .dotted-pattern {
+        display: none;
+      }
+
+      .about-content {
+        text-align: center;
+        margin-top: 40px;
+      }
+    }
+
+
+
+    .faq-section {
+      padding: 80px 20px;
+      background-color: #F0FFFA;
+    }
+
+    /* Title */
+    .faq-header {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+
+    .faq-header h2 {
+      font-size: 36px;
+      font-weight: 700;
+      color: #023020; /* Deep green */
+      margin-bottom: 15px;
+	  font-family: "Zalando Sans Expanded", sans-serif;
+    }
+
+    .faq-header p {
+      color: #666;
+      font-size: 16px;
+    }
+
+    /* Accordion Container */
+    .accordion-item {
+      border: none;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      background-color: #ffffff;
+      transition: all 0.3s ease-in-out;
+    }
+
+    .accordion-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Full-Width Accordion Button */
+    .accordion-button {
+      width: 100%;
+      background-color: #fff;
+      padding: 18px 24px;
+      font-size: 18px;
+	  font-family: "Zalando Sans Expanded", sans-serif;
+      font-weight: 600;
+      color: #023020;
+      border: none;
+      box-shadow: none;
+      text-align: left;
+      transition: all 0.3s ease-in-out;
+    }
+
+    .accordion-button:focus {
+      box-shadow: none;
+    }
+
+    /* Active Accordion */
+    .accordion-button:not(.collapsed) {
+      background-color: #023020;
+      color: #fff;
+    }
+
+    /* Custom Toggle Icon */
+    .accordion-button::after {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23023020'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+      transition: transform 0.3s ease-in-out;
+    }
+
+    .accordion-button:not(.collapsed)::after {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+      transform: rotate(180deg);
+    }
+
+    /* Accordion Body */
+    .accordion-body {
+      background-color: #ffffff;
+      color: #555;
+      font-size: 16px;
+      line-height: 1.8;
+      padding: 20px 24px;
+      font-weight: 400;
+    }
+
+    /* Responsive Styling */
+    @media (max-width: 768px) {
+      .faq-header h2 {
+        font-size: 28px;
+      }
+
+      .accordion-button {
+        font-size: 16px;
+        padding: 15px 18px;
+      }
+    }
+	
+
+	.footer{
+		background-color: #363636;
+		padding: 18px 0;
+	}
+	h6{
+		color: #9d9d9d;
+		text-align: center;
+		font-weight: 300;
+		font-size: 13px;
+		margin-bottom: 0;
+		font-family: "Zalando Sans Expanded", sans-serif;
+	}
+
+
+/* Container Borders */
+    .custom-section {
+      background-color: #F0FFFA;
+      padding: 50px 20px;
+    }
+
+    /* Heading */
+    .section-title {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #004d26;
+    }
+
+    /* Paragraph */
+    .section-text {
+      font-size: 1rem;
+      color: #555;
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+
+    /* Course Objective */
+    .objective-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #004d26;
+      margin-top: 40px;
+      margin-bottom: 20px;
+    }
+
+    /* Bullet Points */
+    .custom-list {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .custom-list li {
+      position: relative;
+      padding-left: 25px;
+      margin-bottom: 12px;
+      font-size: 1rem;
+      color: #333;
+    }
+
+    .custom-list li::before {
+      content: "✔";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #004d26;
+      font-size: 1rem;
+    }
+
+    /* Tag Buttons */
+    .tag-buttons {
+      margin-top: 25px;
+    }
+
+    .tag-buttons .btn {
+      background: #004d26;
+      color: #fff;
+      font-size: 0.9rem;
+      border-radius: 5px;
+      margin: 5px;
+      padding: 8px 18px;
+      transition: 0.3s ease;
+    }
+
+    .tag-buttons .btn:hover {
+      background: #1f8f75;
+    }
+
+    /* Why Choose Section */
+    .why-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      text-align: center;
+      color: #004d26;
+      margin-top: 60px;
+    }
+
+    .why-subtext {
+      text-align: center;
+      color: #555;
+      margin-bottom: 30px;
+      font-size: 0.95rem;
+    }
+
+    /* Image Box */
+    .image-box {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 25px;
+    }
+
+    .image-box img {
+      max-width: 300px;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Enquire Button */
+    .enquire-btn {
+      display: block;
+      margin: 0 auto;
+      background: #004d26;
+      color: #fff;
+      border: none;
+      padding: 12px 35px;
+      font-size: 1rem;
+      border-radius: 6px;
+      transition: 0.3s ease;
+    }
+
+    .enquire-btn:hover {
+      background: #1f8f75;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 767px) {
+      .section-title {
+        font-size: 1.5rem;
+      }
+      .objective-title {
+        font-size: 1.3rem;
+      }
+      .tag-buttons .btn {
+        font-size: 0.8rem;
+        padding: 6px 14px;
+      }
+    }
+
+
+	.nav-pills .nav-link {
+      background-color: #004d26;
+      color: #fff;
+      font-weight: 500;
+      border-radius: 6px;
+      margin-right: 8px;
+      padding: 10px 25px;
+      transition: 0.3s ease;
+    }
+
+    /* Active Button */
+    .nav-pills .nav-link.active {
+      background-color: #1f8f75;
+      color: #fff;
+    }
+
+    /* Hover Effect */
+    .nav-pills .nav-link:hover {
+      background-color: #1f8f75;
+      color: #fff;
+    }
+
+    /* Tab Content Styling */
+    .tab-content {
+      background: #f9fdfb;
+      border: 1px solid #d4e9e2;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .tab-content h4 {
+      font-size: 1.3rem;
+      color: #004d26;
+      margin-bottom: 10px;
+    }
+
+    .tab-content p {
+      color: #555;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+
+    .section-why .courses-box{
+      text-align: center;
+      border: 2px solid #106446;
+      border-radius: 9px;
+      padding: 35px 10px;
+      margin-bottom: 8px;
+      min-height: 291px;
+    }
+
+    .section-why .courses-box .courses-icon{
+      font-size: 48px;
+      color: #106446;
+    }
