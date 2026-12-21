@@ -41,6 +41,8 @@ class FranchiseLead extends Model
         'otp_status',
         'crm_status',
         'crm_response',
+        'agnyx_status',
+        'agnyx_response',
         'mail_status'
     ];
 
