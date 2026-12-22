@@ -32,8 +32,10 @@
                     <td>{{ $loop->iteration }}</td>
                     <td><strong>{{ $attempt->candidate_name }}</strong></td>
                     <td>
-                        {{ $attempt->candidate_email }}
-                        <br>
+                        @if(!empty($attempt->candidate_email))
+                            {{ $attempt->candidate_email }}
+                            <br>
+                        @endif
                         <small class="text-muted">{{ $attempt->candidate_phone ?? 'N/A' }}</small>
                     </td>
                     <td>{{ $attempt->start_time->format('d M Y, h:i A') }}</td>

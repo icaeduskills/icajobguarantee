@@ -29,23 +29,35 @@ class EmployabilityTestController extends Controller
 
     public function startTest(Request $request, $slug)
     {
-        $test = EmployabilityTest::where('slug', $slug)->where('status', 'active')->firstOrFail();
+        try{
+            $test = EmployabilityTest::where('slug', $slug)->where('status', 'active')->firstOrFail();
 
-        $request->validate([
-            'candidate_name' => 'required|string|max:255',
-            'candidate_phone' => 'required|string|max:20',
-        ]);
+            $request->validate([
+                'candidate_name'  => 'required|string|max:255',
+                'candidate_phone' => 'required|string|max:20',
+                'candidate_email' => 'nullable|email|max:255',
+            ]);
 
-        $attempt = EmployabilityTestAttempt::create([
-            'employability_test_id' => $test->id,
-            'candidate_name' => $request->candidate_name,
-            'candidate_phone' => $request->candidate_phone,
-            'user_id' => auth()->check() ? auth()->id() : null,
-            'start_time' => Carbon::now(),
-            'status' => 'in_progress',
-        ]);
+            $candidateEmail = $request->input('candidate_email');
+            if (empty($candidateEmail)) {
+                $candidateEmail = auth()->check() ? (auth()->user()->email ?? '') : '';
+            }
 
-        return redirect()->route('employability-test-take', ['slug' => $test->slug, 'attemptId' => $attempt->id]);
+            $attempt = EmployabilityTestAttempt::create([
+                'employability_test_id' => $test->id,
+                'candidate_name'        => $request->candidate_name,
+                'candidate_email'       => $candidateEmail,
+                'candidate_phone'       => $request->candidate_phone,
+                'user_id'               => auth()->check() ? auth()->id() : null,
+                'start_time'            => Carbon::now(),
+                'status'                => 'in_progress',
+            ]);
+
+            return redirect()->route('employability-test-take', ['slug' => $test->slug, 'attemptId' => $attempt->id]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            var_dump($e->getMessage());
+        }
+
     }
 
     public function takeTest($slug, $attemptId)
@@ -68,7 +80,7 @@ class EmployabilityTestController extends Controller
         $questionSets = $test->questionSets;
 
         // Calculate remaining duration in seconds
-        $elapsedSeconds = Carbon::now()->diffInSeconds($attempt->start_time);
+        $elapsedSeconds = max(0, (int) $attempt->start_time->diffInSeconds(Carbon::now(), false));
         $totalAllowedSeconds = $test->total_time_limit * 60;
         $remainingSeconds = max(0, $totalAllowedSeconds - $elapsedSeconds);
 
@@ -138,7 +150,7 @@ class EmployabilityTestController extends Controller
         $totalScore = max(0, $totalScore); // Ensure non-negative total
         $percentage = ($test->total_marks > 0) ? ($totalScore / $test->total_marks) * 100 : 0;
         $endTime = Carbon::now();
-        $timeTaken = $endTime->diffInSeconds($attempt->start_time);
+        $timeTaken = max(0, (int) $attempt->start_time->diffInSeconds($endTime, false));
 
         $attempt->update([
             'end_time' => $endTime,

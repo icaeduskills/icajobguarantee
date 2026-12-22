@@ -457,6 +457,9 @@ Route::get('/home', function () {
 // Employability Tests Frontend
 Route::get('/employability-tests', [App\Http\Controllers\EmployabilityTestController::class, 'index'])->name('employability-tests-list');
 Route::get('/employability-test/{slug}', [App\Http\Controllers\EmployabilityTestController::class, 'instructions'])->name('employability-test-instructions');
+Route::get('/employability-test/{slug}/start', function ($slug) {
+    return redirect()->route('employability-test-instructions', $slug);
+});
 Route::post('/employability-test/{slug}/start', [App\Http\Controllers\EmployabilityTestController::class, 'startTest'])->name('employability-test-start');
 Route::get('/employability-test/{slug}/take/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'takeTest'])->name('employability-test-take');
 Route::post('/employability-test/{slug}/submit/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'submitTest'])->name('employability-test-submit');

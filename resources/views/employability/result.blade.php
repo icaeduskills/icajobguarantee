@@ -54,7 +54,7 @@
                     </div>
 
                     <div class="alert alert-{{ $isPassed ? 'success' : 'secondary' }} border-0 py-3 mb-4">
-                        <strong>Candidate:</strong> {{ $attempt->candidate_name }} ({{ $attempt->candidate_email }})
+                        <strong>Candidate:</strong> {{ $attempt->candidate_name }} ({{ $attempt->candidate_email ?: $attempt->candidate_phone }})
                         <br>
                         <strong>Passing Benchmark:</strong> {{ $test->pass_marks }} Marks | <strong>Status:</strong> {{ strtoupper($attempt->status) }}
                     </div>

@@ -45,7 +45,7 @@
             <div class="row align-items-center">
                 <div class="col-md-6">
                     <h5 class="mb-0 text-white text-truncate">{{ $test->title }}</h5>
-                    <small class="text-white-50">Candidate: {{ $attempt->candidate_name }} ({{ $attempt->candidate_email }})</small>
+                    <small class="text-white-50">Candidate: {{ $attempt->candidate_name }} ({{ $attempt->candidate_email ?: $attempt->candidate_phone }})</small>
                 </div>
                 <div class="col-md-6 text-md-end mt-2 mt-md-0">
                     <span class="text-white-50 me-2">Time Remaining:</span>
@@ -68,24 +68,27 @@
                     @if($questionSets->count() > 0)
                         <ul class="nav nav-pills mb-3 bg-white p-2 rounded shadow-sm" id="setTabs" role="tablist">
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link active fw-bold" id="all-tab" data-bs-toggle="pill" data-bs-target="#set-all" type="button" role="tab">
+                                <button class="nav-link active fw-bold set-filter-btn" data-set-id="all" type="button">
                                     All Questions ({{ $questions->count() }})
                                 </button>
                             </li>
                             @foreach($questionSets as $set)
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link fw-semibold" id="set-tab-{{ $set->id }}" data-bs-toggle="pill" data-bs-target="#set-{{ $set->id }}" type="button" role="tab">
+                                    <button class="nav-link fw-semibold set-filter-btn" data-set-id="{{ $set->id }}" data-set-title="{{ $set->title }}" data-set-desc="{{ $set->description }}" type="button">
                                         {{ $set->title }} ({{ $questions->where('question_set_id', $set->id)->count() }})
                                     </button>
                                 </li>
                             @endforeach
                         </ul>
+                        <div id="activeSetBanner" class="alert alert-info border-0 mb-3 d-none">
+                            <h6 class="fw-bold mb-1" id="activeSetTitle"></h6>
+                            <p class="mb-0 small" id="activeSetDesc"></p>
+                        </div>
                     @endif
 
-                    <div class="tab-content" id="setTabsContent">
-                        <div class="tab-pane fade show active" id="set-all" role="tabpanel">
-                            @foreach($questions as $qIndex => $q)
-                                <div class="card question-card mb-4" id="q_card_{{ $q->id }}">
+                    <div id="questionsContainer">
+                        @foreach($questions as $qIndex => $q)
+                            <div class="card question-card mb-4" id="q_card_{{ $q->id }}" data-set-id="{{ $q->question_set_id ?? '' }}">
                                     <div class="card-header bg-white border-bottom-0 pt-4 px-4 d-flex justify-content-between align-items-center">
                                         <div>
                                             <span class="badge bg-primary fs-6">Question {{ $qIndex + 1 }} of {{ $questions->count() }}</span>
@@ -131,16 +134,6 @@
                                     </div>
                                 </div>
                             @endforeach
-                        </div>
-
-                        @foreach($questionSets as $set)
-                            <div class="tab-pane fade" id="set-{{ $set->id }}" role="tabpanel">
-                                <div class="alert alert-info border-0 mb-3">
-                                    <h6 class="fw-bold mb-1"><i class="bx bx-folder-open"></i> {{ $set->title }}</h6>
-                                    <p class="mb-0 small">{{ $set->description }}</p>
-                                </div>
-                            </div>
-                        @endforeach
                     </div>
                 </div>
 
@@ -180,8 +173,36 @@
         </form>
     </div>
 
-    <script href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        document.querySelectorAll('.set-filter-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.set-filter-btn').forEach(function (b) {
+                    b.classList.remove('active');
+                });
+                this.classList.add('active');
+
+                const targetSetId = this.getAttribute('data-set-id');
+                document.querySelectorAll('#questionsContainer .question-card').forEach(function (card) {
+                    const cardSetId = card.getAttribute('data-set-id') || '';
+                    card.classList.toggle('d-none', targetSetId !== 'all' && cardSetId !== targetSetId);
+                });
+
+                const banner = document.getElementById('activeSetBanner');
+                if (banner) {
+                    const title = this.getAttribute('data-set-title') || '';
+                    const desc = this.getAttribute('data-set-desc') || '';
+                    if (targetSetId !== 'all' && (title || desc)) {
+                        document.getElementById('activeSetTitle').innerText = title;
+                        document.getElementById('activeSetDesc').innerText = desc;
+                        banner.classList.remove('d-none');
+                    } else {
+                        banner.classList.add('d-none');
+                    }
+                }
+            });
+        });
+
         // --- 1. Exam Countdown Timer Logic ---
         let totalSeconds = {{ $remainingSeconds }};
         const timerDisplay = document.getElementById('timer_display');

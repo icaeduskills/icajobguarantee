@@ -71,6 +71,16 @@
                     <hr class="my-4">
 
                     <h5 class="fw-bold text-dark mb-3"><i class="bx bx-user-pin text-primary"></i> Candidate Information:</h5>
+                    @if ($errors->any())
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    @endif
                     <form action="{{ route('employability-test-start', $test->slug) }}" method="POST">
                         @csrf
                         <div class="row">
@@ -105,5 +115,6 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

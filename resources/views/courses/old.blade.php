@@ -351,7 +351,6 @@
                               {{ getCenterById($value->center_id)->name }}</a> </strong> </p>
                      <br />
                      <p> Placed At: <strong>{{ $value->placed_at }} </strong> </p>
-                     <!-- <p> Joining Salary: <strong >{{ number_format($value->joining_salary) }} </strong ></p> -->
                   </div>
                </div>
             @endforeach
