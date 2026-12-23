@@ -136,7 +136,6 @@ trait LeadSubmitAfterProcess
         ];
         return curl_post_function($url, $apiData, $headers);
     }
-    
 
     public function b2bLeadCaptureToExtraage($postData)
     {
@@ -162,6 +161,33 @@ trait LeadSubmitAfterProcess
             "Textb8" => isset($postData["source_url"]) ? $postData["source_url"] : "",
         ];
         return curl_post_function($url, $data);
+    }
+
+    public function b2bLeadCaptureToAgnyx($postData)
+    {
+        $url = "https://agnyx-crm.dm-teamlead.workers.dev/api/crm/lead/v1/create";
+        $apiData = [
+            "name"              => $postData["name"],
+            "email"             => $postData["email"],
+            "country_dial_code" => "+91",
+            "mobile"            => $postData["mobile"],
+            "source"            => $postData["utm_source"],
+            "lcm"               => $postData["lead_type"],
+            "campaign"          => $postData["utm_campaign"],
+            "occupation"        => $postData["occupation"],
+            "state"             => $postData["state"],
+            "keyword"           => $postData["utm_term"],
+            "page_url"          => $postData["source_url"],
+            "adgroup_id"        => $postData["utm_adgroup"],
+            "creative"          => $postData["utm_creative"],
+            "pincode"           => $postData["pincode"],
+        ];
+        $headers = [
+            "Content-Type: application/json",
+            "access-key: ak_417144ad2a0e8c90ae4577f4",
+            "secret-key: sk__VQMOKp1CE3tdzbUBQViIpT4H6-HOhTXnJNuSsgS",
+        ];
+        return curl_post_function($url, $apiData, $headers);
     }
 
     function cognoai_api_calling($postData)

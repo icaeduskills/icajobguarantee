@@ -134,7 +134,7 @@
          </ul>
       </li>
       <li
-         class="menu-item {{ request()->routeIs('admin-post-schedulers*') || request()->routeIs('admin-*-post-scheduler*') ? 'active open' : '' }}">
+         class="menu-item {{ request()->routeIs('admin-post-schedulers*') || request()->routeIs('admin-*-post-scheduler*') || request()->routeIs('admin-add-post-analysis') || request()->routeIs('admin-post-scheduler-settings*') ? 'active open' : '' }}">
          <a href="javascript:void(0)" class="menu-link menu-toggle">
             <i class="menu-icon tf-icons bx bx-calendar-event"></i>
             <div data-i18n="Post Scheduler">Post Scheduler</div>
@@ -145,6 +145,11 @@
                   <div data-i18n="All Schedules">All Schedules</div>
                </a>
             </li>
+            <li class="menu-item {{ request()->routeIs('admin-add-post-analysis') ? 'active' : '' }}">
+               <a href="{{ route('admin-add-post-analysis') }}" class="menu-link">
+                  <div data-i18n="Analysis">Analysis</div>
+               </a>
+            </li>
             <li class="menu-item {{ request()->routeIs('admin-add-post-scheduler') ? 'active' : '' }}">
                <a href="{{ route('admin-add-post-scheduler') }}" class="menu-link">
                   <div data-i18n="Add New">Add New</div>
@@ -153,6 +158,11 @@
             <li class="menu-item {{ request()->routeIs('admin-trash-post-schedulers') ? 'active' : '' }}">
                <a href="{{ route('admin-trash-post-schedulers') }}" class="menu-link">
                   <div data-i18n="Trash">Trash</div>
+               </a>
+            </li>
+            <li class="menu-item {{ request()->routeIs('admin-post-scheduler-settings') ? 'active' : '' }}">
+               <a href="{{ route('admin-post-scheduler-settings') }}" class="menu-link">
+                  <div data-i18n="Settings">Settings</div>
                </a>
             </li>
          </ul>

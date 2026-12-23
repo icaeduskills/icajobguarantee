@@ -102,6 +102,12 @@
 				<small class="text-muted">{{ count($postSchedulers) }} records found {{ !empty($status) ? 'with status: ' . ucfirst($status) : '' }}</small>
 			</div>
 			<div class="d-flex align-items-center gap-2 flex-wrap">
+				<a href="{{ route('admin-add-post-analysis') }}" class="btn btn-outline-info shadow-sm">
+					<i class="bx bx-bar-chart-alt-2 me-1"></i> Analysis
+				</a>
+				<a href="{{ route('admin-post-scheduler-settings') }}" class="btn btn-outline-secondary shadow-sm">
+					<i class="bx bx-cog me-1"></i> Social Accounts
+				</a>
 				<a href="{{ route('admin-add-post-scheduler') }}" class="btn btn-primary shadow-sm">
 					<i class="bx bx-plus me-1"></i> Add New Schedule
 				</a>

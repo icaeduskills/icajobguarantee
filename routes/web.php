@@ -224,6 +224,16 @@ Route::group(['prefix' => 'administrator', 'namespace' => 'Admin'], function () 
         Route::delete('/delete-post-scheduler', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'delete'])->name('admin-delete-post-scheduler');
         Route::put('/restore-post-scheduler', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'restore'])->name('admin-restore-post-scheduler');
         Route::delete('/destroy-post-scheduler', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'destroy'])->name('admin-destroy-post-scheduler');
+        Route::get('/post-scheduler/analysis', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'analysis'])->name('admin-add-post-analysis');
+        Route::post('/post-scheduler/analysis/metrics', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'updateMetrics'])->name('admin-post-scheduler-metrics');
+        Route::post('/post-scheduler/analysis/sync', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'syncAnalytics'])->name('admin-post-scheduler-sync');
+        Route::get('/post-scheduler/settings', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'settings'])->name('admin-post-scheduler-settings');
+        Route::post('/post-scheduler/settings/save', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'saveSettings'])->name('admin-post-scheduler-settings-save');
+        Route::get('/post-scheduler/settings/connect/{platform}', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'connectSocial'])->name('admin-post-scheduler-connect');
+        Route::get('/post-scheduler/settings/callback/{platform}', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'socialCallback'])->name('admin-post-scheduler-callback');
+        Route::post('/post-scheduler/settings/disconnect/{platform}', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'disconnectSocial'])->name('admin-post-scheduler-disconnect');
+        Route::post('/post-scheduler/settings/test/{platform}', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'testSocialConnection'])->name('admin-post-scheduler-test');
+
 
         //Lam Centers
         Route::get('/lam-centers', [App\Http\Controllers\Administrator\LamCenterController::class, 'index'])->name('admin-lam-centers');
@@ -457,6 +467,9 @@ Route::get('/home', function () {
 // Employability Tests Frontend
 Route::get('/employability-tests', [App\Http\Controllers\EmployabilityTestController::class, 'index'])->name('employability-tests-list');
 Route::get('/employability-test/{slug}', [App\Http\Controllers\EmployabilityTestController::class, 'instructions'])->name('employability-test-instructions');
+Route::get('/employability-test/{slug}/start', function ($slug) {
+    return redirect()->route('employability-test-instructions', $slug);
+});
 Route::post('/employability-test/{slug}/start', [App\Http\Controllers\EmployabilityTestController::class, 'startTest'])->name('employability-test-start');
 Route::get('/employability-test/{slug}/take/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'takeTest'])->name('employability-test-take');
 Route::post('/employability-test/{slug}/submit/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'submitTest'])->name('employability-test-submit');
@@ -531,7 +544,6 @@ Route::any('/index/faq', [App\Http\Controllers\IndexController::class, 'faqArray
 // Dynamic form submission
 Route::post('/dynamic-form/submit', [App\Http\Controllers\DynamicFormSubmitController::class, 'submit'])->name('dynamic-form.submit');
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
-
 
 //Google Reviews & GMB Posts
 Route::any('/sync-gmb-posts', [App\Http\Controllers\Administrator\ReviewController::class, 'syncPosts'])->name('sync-gmb-posts');

@@ -123,7 +123,7 @@ class ApiController extends Controller
             $lead['firstname'] = current($name);
             $lead['lastname'] = end($name);
             $crmResponse = $this->b2bLeadCaptureToExtraage($lead);
-            $status = json_decode($crmResponse, true)['result'];
+            $status = $crmResponse['result'];
             $update_record = [
                 'otp_status' => "1",
                 'crm_response' => $crmResponse,
@@ -131,6 +131,9 @@ class ApiController extends Controller
             if ($status == "Success") {
                 $update_record['crm_status'] = "1";
             }
+            $agnyx = $this->b2bLeadCaptureToAgnyx($lead);
+            $update_record['agnyx_status'] = ($agnyx['status'] == true) ? "1" : "0";
+            $update_record['agnyx_response'] = $agnyx;
             FranchiseLead::where('uuid', $lead_id)->update($update_record);
             return response()->json($status, $this->_statusOK);
         } catch (\Illuminate\Database\QueryException $e) {

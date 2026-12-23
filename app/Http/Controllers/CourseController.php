@@ -95,7 +95,6 @@ class CourseController extends Controller
             // Course Blogs
             $assignedCatIds = !empty($contentMain->blog) ? (is_array(json_decode($contentMain->blog, true)) ? json_decode($contentMain->blog, true) : [$contentMain->blog]) : [];
             $courseBlogs = collect();
-
             if (!empty($assignedCatIds)) {
                 $query = Blog::query();
                 $query->where(function($q) use ($assignedCatIds) {
@@ -116,12 +115,8 @@ class CourseController extends Controller
                 $courseBlogs = getBlogs(null, 6);
             }
 
-            $template = 'old';
-            if($contentMain->course_template){
-                $template = $contentMain->course_template;
-            }
-            $view = ($contentMain->type_id == '1') ? "jg-view" : $template;
-            return view('courses.'.$view, compact('model', 'contentMain', 'course_id', 'carriculams', 'courses', 'testimonials', 'courseBlogs'));
+            $template = ($contentMain->course_template)?$contentMain->course_template:'old';
+            return view('courses.'.$template, compact('model', 'contentMain', 'course_id', 'carriculams', 'courses', 'testimonials', 'courseBlogs'));
         } catch (\Illuminate\Database\QueryException $e) {
             return response()->json($e, "200");
         }
