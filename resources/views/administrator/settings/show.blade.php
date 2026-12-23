@@ -52,6 +52,13 @@
 								<i class="tf-icons bx bx-home"></i> Auth Settings
 							</button>
 						</li>
+						<li class="nav-item">
+							<button type="button" class="nav-link" role="tab" data-bs-toggle="tab"
+								data-bs-target="#navs-pills-ai" aria-controls="navs-pills-ai"
+								aria-selected="false">
+								<i class="tf-icons bx bx-bot"></i> AI Settings
+							</button>
+						</li>
 					</ul>
 					<div class="tab-content">
 						<div class="tab-pane fade show active" id="navs-pills-general" role="tabpanel">
@@ -293,6 +300,187 @@
 								</div>
 							</div>
 						</div>
+						<div class="tab-pane fade" id="navs-pills-ai" role="tabpanel">
+							@php
+								$claudeConnected = !empty($settings['claude_api_key']);
+								$geminiConnected = !empty($settings['gemini_api_key']);
+								$openaiConnected = !empty($settings['openai_api_key']);
+								$selectedProvider = old('ai_default_provider', $settings['ai_default_provider'] ?? 'gemini');
+								$aiEnabled = old('ai_content_analysis_enabled', $settings['ai_content_analysis_enabled'] ?? '1');
+							@endphp
+							<div class="card-body">
+								<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+									<div>
+										<h5 class="mb-1 fw-bold">
+											<i class="bx bx-bot text-primary me-1"></i> AI API Integrations (Website Content Analysis)
+										</h5>
+										<small class="text-muted">Configure Anthropic Claude, Google Gemini, and OpenAI API credentials for website content analysis.</small>
+									</div>
+									<div class="d-flex flex-wrap gap-2">
+										<span class="badge {{ $claudeConnected ? 'bg-label-success' : 'bg-label-secondary' }}">
+											Claude: {{ $claudeConnected ? 'Configured' : 'Not Set' }}
+										</span>
+										<span class="badge {{ $geminiConnected ? 'bg-label-success' : 'bg-label-secondary' }}">
+											Gemini: {{ $geminiConnected ? 'Configured' : 'Not Set' }}
+										</span>
+										<span class="badge {{ $openaiConnected ? 'bg-label-success' : 'bg-label-secondary' }}">
+											OpenAI: {{ $openaiConnected ? 'Configured' : 'Not Set' }}
+										</span>
+									</div>
+								</div>
+
+								<!-- Default AI Provider Settings -->
+								<div class="row g-3 mb-4 p-3 bg-light rounded border">
+									<div class="col-md-6">
+										<label for="ai_default_provider" class="form-label fw-semibold">Default AI Provider</label>
+										<select name="ai_default_provider" id="ai_default_provider" class="form-select">
+											<option value="gemini" {{ $selectedProvider === 'gemini' ? 'selected' : '' }}>Google Gemini</option>
+											<option value="claude" {{ $selectedProvider === 'claude' ? 'selected' : '' }}>Anthropic Claude</option>
+											<option value="openai" {{ $selectedProvider === 'openai' ? 'selected' : '' }}>OpenAI (GPT)</option>
+										</select>
+									</div>
+									<div class="col-md-6">
+										<label for="ai_content_analysis_enabled" class="form-label fw-semibold">Website Content Analysis API</label>
+										<select name="ai_content_analysis_enabled" id="ai_content_analysis_enabled" class="form-select">
+											<option value="1" {{ (string) $aiEnabled === '1' ? 'selected' : '' }}>Enabled</option>
+											<option value="0" {{ (string) $aiEnabled === '0' ? 'selected' : '' }}>Disabled</option>
+										</select>
+									</div>
+								</div>
+
+								<!-- Provider Cards -->
+								<div class="row g-4">
+									<!-- Claude (Anthropic) -->
+									<div class="col-lg-4">
+										<div class="card h-100 border shadow-none">
+											<div class="card-header d-flex justify-content-between align-items-center py-3 border-bottom">
+												<span class="fw-bold text-dark"><i class="bx bx-brain text-warning me-1"></i> Anthropic Claude</span>
+												<span class="badge {{ $claudeConnected ? 'bg-label-success' : 'bg-label-secondary' }}" id="ai_badge_claude">
+													{{ $claudeConnected ? 'Key Saved' : 'Not Connected' }}
+												</span>
+											</div>
+											<div class="card-body pt-3">
+												<div class="mb-3">
+													<label for="claude_api_key" class="form-label">Claude API Key</label>
+													<div class="input-group">
+														<input type="password" class="form-control font-monospace" name="claude_api_key" id="claude_api_key"
+															value="{{ old('claude_api_key', $settings['claude_api_key'] ?? '') }}"
+															placeholder="sk-ant-api03-..." autocomplete="off">
+														<button type="button" class="btn btn-outline-secondary toggle-ai-secret" data-target="claude_api_key" title="Show / Hide Key">
+															<i class="bx bx-show"></i>
+														</button>
+													</div>
+												</div>
+												<div class="mb-3">
+													<label for="claude_model" class="form-label">Claude Model</label>
+													@php $claudeModel = old('claude_model', $settings['claude_model'] ?? 'claude-sonnet-4-6'); @endphp
+													<select name="claude_model" id="claude_model" class="form-select">
+														@foreach (['claude-sonnet-4-6' => 'Claude Sonnet 4.6', 'claude-opus-4-6' => 'Claude Opus 4.6', 'claude-haiku-4-5-20251001' => 'Claude Haiku 4.5'] as $mVal => $mLabel)
+															<option value="{{ $mVal }}" {{ $claudeModel === $mVal ? 'selected' : '' }}>{{ $mLabel }}</option>
+														@endforeach
+														@if (!in_array($claudeModel, ['claude-sonnet-4-6', 'claude-opus-4-6', 'claude-haiku-4-5-20251001'], true))
+															<option value="{{ $claudeModel }}" selected>{{ $claudeModel }}</option>
+														@endif
+													</select>
+												</div>
+												<button type="button" class="btn btn-outline-primary btn-sm w-100 btn-test-ai" data-provider="claude">
+													<i class="bx bx-plug me-1"></i> Test Claude Connection
+												</button>
+												<div class="small mt-2" id="ai_status_claude"></div>
+											</div>
+										</div>
+									</div>
+
+									<!-- Google Gemini -->
+									<div class="col-lg-4">
+										<div class="card h-100 border shadow-none">
+											<div class="card-header d-flex justify-content-between align-items-center py-3 border-bottom">
+												<span class="fw-bold text-dark"><i class="bx bxl-google text-primary me-1"></i> Google Gemini</span>
+												<span class="badge {{ $geminiConnected ? 'bg-label-success' : 'bg-label-secondary' }}" id="ai_badge_gemini">
+													{{ $geminiConnected ? 'Key Saved' : 'Not Connected' }}
+												</span>
+											</div>
+											<div class="card-body pt-3">
+												<div class="mb-3">
+													<label for="gemini_api_key" class="form-label">Gemini API Key</label>
+													<div class="input-group">
+														<input type="password" class="form-control font-monospace" name="gemini_api_key" id="gemini_api_key"
+															value="{{ old('gemini_api_key', $settings['gemini_api_key'] ?? '') }}"
+															placeholder="AIzaSy..." autocomplete="off">
+														<button type="button" class="btn btn-outline-secondary toggle-ai-secret" data-target="gemini_api_key" title="Show / Hide Key">
+															<i class="bx bx-show"></i>
+														</button>
+													</div>
+												</div>
+												<div class="mb-3">
+													<label for="gemini_model" class="form-label">Gemini Model</label>
+													@php $geminiModel = old('gemini_model', $settings['gemini_model'] ?? 'gemini-2.5-flash'); @endphp
+													<select name="gemini_model" id="gemini_model" class="form-select">
+														@foreach (['gemini-2.5-flash' => 'Gemini 2.5 Flash', 'gemini-2.5-pro' => 'Gemini 2.5 Pro', 'gemini-2.0-flash' => 'Gemini 2.0 Flash'] as $mVal => $mLabel)
+															<option value="{{ $mVal }}" {{ $geminiModel === $mVal ? 'selected' : '' }}>{{ $mLabel }}</option>
+														@endforeach
+														@if (!in_array($geminiModel, ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'], true))
+															<option value="{{ $geminiModel }}" selected>{{ $geminiModel }}</option>
+														@endif
+													</select>
+												</div>
+												<button type="button" class="btn btn-outline-primary btn-sm w-100 btn-test-ai" data-provider="gemini">
+													<i class="bx bx-plug me-1"></i> Test Gemini Connection
+												</button>
+												<div class="small mt-2" id="ai_status_gemini"></div>
+											</div>
+										</div>
+									</div>
+
+									<!-- OpenAI -->
+									<div class="col-lg-4">
+										<div class="card h-100 border shadow-none">
+											<div class="card-header d-flex justify-content-between align-items-center py-3 border-bottom">
+												<span class="fw-bold text-dark"><i class="bx bx-chip text-success me-1"></i> OpenAI</span>
+												<span class="badge {{ $openaiConnected ? 'bg-label-success' : 'bg-label-secondary' }}" id="ai_badge_openai">
+													{{ $openaiConnected ? 'Key Saved' : 'Not Connected' }}
+												</span>
+											</div>
+											<div class="card-body pt-3">
+												<div class="mb-3">
+													<label for="openai_api_key" class="form-label">OpenAI API Key</label>
+													<div class="input-group">
+														<input type="password" class="form-control font-monospace" name="openai_api_key" id="openai_api_key"
+															value="{{ old('openai_api_key', $settings['openai_api_key'] ?? '') }}"
+															placeholder="sk-proj-..." autocomplete="off">
+														<button type="button" class="btn btn-outline-secondary toggle-ai-secret" data-target="openai_api_key" title="Show / Hide Key">
+															<i class="bx bx-show"></i>
+														</button>
+													</div>
+												</div>
+												<div class="mb-3">
+													<label for="openai_model" class="form-label">OpenAI Model</label>
+													@php $openaiModel = old('openai_model', $settings['openai_model'] ?? 'gpt-4.1-mini'); @endphp
+													<select name="openai_model" id="openai_model" class="form-select">
+														@foreach (['gpt-4.1-mini' => 'GPT-4.1 Mini', 'gpt-4.1' => 'GPT-4.1', 'gpt-4o' => 'GPT-4o', 'gpt-4o-mini' => 'GPT-4o Mini', 'o4-mini' => 'o4 Mini'] as $mVal => $mLabel)
+															<option value="{{ $mVal }}" {{ $openaiModel === $mVal ? 'selected' : '' }}>{{ $mLabel }}</option>
+														@endforeach
+														@if (!in_array($openaiModel, ['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o', 'gpt-4o-mini', 'o4-mini'], true))
+															<option value="{{ $openaiModel }}" selected>{{ $openaiModel }}</option>
+														@endif
+													</select>
+												</div>
+												<div class="mb-3">
+													<label for="openai_organization_id" class="form-label">Organization ID (Optional)</label>
+													<input type="text" class="form-control" name="openai_organization_id" id="openai_organization_id"
+														value="{{ old('openai_organization_id', $settings['openai_organization_id'] ?? '') }}"
+														placeholder="org-...">
+												</div>
+												<button type="button" class="btn btn-outline-primary btn-sm w-100 btn-test-ai" data-provider="openai">
+													<i class="bx bx-plug me-1"></i> Test OpenAI Connection
+												</button>
+												<div class="small mt-2" id="ai_status_openai"></div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 					</div>
 					<div class="mt-2">
 						<button type="submit" class="btn btn-primary me-2">Save changes</button>
@@ -304,4 +492,97 @@
 	</div>
 @endsection
 @section('script')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+	const testEndpoint = "{{ route('admin-settings-ai-test') }}";
+
+	// Preserve active tab across saves & refreshes
+	const tabStorageKey = 'admin_settings_active_tab';
+	const targetHash = window.location.hash || sessionStorage.getItem(tabStorageKey);
+	if (targetHash) {
+		const trigger = document.querySelector('[data-bs-toggle="tab"][data-bs-target="' + targetHash + '"]');
+		if (trigger && typeof bootstrap !== 'undefined') {
+			new bootstrap.Tab(trigger).show();
+		}
+	}
+	document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (tabBtn) {
+		tabBtn.addEventListener('shown.bs.tab', function (e) {
+			const target = e.target.getAttribute('data-bs-target');
+			if (target) {
+				sessionStorage.setItem(tabStorageKey, target);
+			}
+		});
+	});
+
+	// Toggle API key visibility
+	document.querySelectorAll('.toggle-ai-secret').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			const input = document.getElementById(this.getAttribute('data-target'));
+			if (!input) return;
+			const isPwd = input.type === 'password';
+			input.type = isPwd ? 'text' : 'password';
+			const icon = this.querySelector('i');
+			if (icon) icon.className = isPwd ? 'bx bx-hide' : 'bx bx-show';
+		});
+	});
+
+	// Test individual AI API connection
+	document.querySelectorAll('.btn-test-ai').forEach(function (btn) {
+		btn.addEventListener('click', async function () {
+			const provider = this.getAttribute('data-provider');
+			const statusEl = document.getElementById('ai_status_' + provider);
+			const badgeEl = document.getElementById('ai_badge_' + provider);
+			const keyInput = document.getElementById(provider + '_api_key');
+			const modelInput = document.getElementById(provider + '_model');
+			const orgInput = document.getElementById('openai_organization_id');
+
+			this.disabled = true;
+			if (statusEl) statusEl.innerHTML = '<span class="text-info">Testing connection...</span>';
+
+			try {
+				const res = await fetch(testEndpoint, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Accept': 'application/json',
+						'X-CSRF-TOKEN': csrfToken
+					},
+					body: JSON.stringify({
+						provider: provider,
+						api_key: keyInput ? keyInput.value : '',
+						model: modelInput ? modelInput.value : '',
+						organization_id: provider === 'openai' && orgInput ? orgInput.value : ''
+					})
+				});
+				const data = await res.json();
+				if (statusEl) {
+					statusEl.textContent = '';
+					const span = document.createElement('span');
+					span.className = data.ok ? 'text-success' : 'text-danger';
+					const icon = document.createElement('i');
+					icon.className = data.ok ? 'bx bx-check-circle me-1' : 'bx bx-error-circle me-1';
+					span.appendChild(icon);
+					span.appendChild(document.createTextNode(data.message || (data.ok ? 'Connected.' : 'Connection failed.')));
+					statusEl.appendChild(span);
+				}
+				if (badgeEl && data.ok) {
+					badgeEl.className = 'badge bg-label-success';
+					badgeEl.textContent = 'Connected';
+				}
+			} catch (err) {
+				if (statusEl) {
+					statusEl.textContent = '';
+					const span = document.createElement('span');
+					span.className = 'text-danger';
+					span.textContent = 'Request failed: ' + err.message;
+					statusEl.appendChild(span);
+				}
+			} finally {
+				this.disabled = false;
+			}
+		});
+	});
+});
+</script>
 @endsection

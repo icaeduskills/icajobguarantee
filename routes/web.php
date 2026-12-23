@@ -383,6 +383,14 @@ Route::group(['prefix' => 'administrator', 'namespace' => 'Admin'], function () 
         //Settings
         Route::get('/settings', [App\Http\Controllers\Administrator\SettingController::class, 'show'])->name('admin-settings');
         Route::post('/save-settings', [App\Http\Controllers\Administrator\SettingController::class, 'save'])->name('admin-save-settings');
+        Route::post('/settings/ai-test', [App\Http\Controllers\Administrator\SettingController::class, 'testAiConnection'])->name('admin-settings-ai-test');
+
+        // Chat with AI
+        Route::get('/ai-chat', [App\Http\Controllers\Administrator\AiChatController::class, 'index'])->name('admin-ai-chat');
+        Route::get('/ai-chat/session/{uuid}', [App\Http\Controllers\Administrator\AiChatController::class, 'showSession'])->name('admin-ai-chat-session');
+        Route::post('/ai-chat/send', [App\Http\Controllers\Administrator\AiChatController::class, 'send'])->name('admin-ai-chat-send');
+        Route::delete('/ai-chat/session/{uuid}', [App\Http\Controllers\Administrator\AiChatController::class, 'deleteSession'])->name('admin-ai-chat-delete');
+
         Route::get('/qrcode', [App\Http\Controllers\Administrator\SettingController::class, 'qrcode'])->name('admin-qrcode');
         Route::get('/generate-qrcode', [App\Http\Controllers\Administrator\SettingController::class, 'generateQrcode'])->name('admin-generate-qrcode');
 

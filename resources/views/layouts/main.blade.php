@@ -50,12 +50,14 @@
     <meta name="twitter:label2" content="Est. reading time" />
     <meta name="twitter:data2" content="1 minute" />
     <!-- Css -->
+     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="icon" href="{{ asset('assets/images/favicon.ico') }}">
     <link href="{{ url('assets/css/owl.carousel.css') }}" rel="stylesheet">
     <link href="{{ url('assets/css/fontawesome-all.css') }}" rel="stylesheet">
     <link href="{{ url('assets/css/flaticon.css') }}" rel="stylesheet">
     <link href="{{ url('assets/css/meanmenu.css') }}" rel="stylesheet">
-    <link href="{{ url('assets/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+    <!-- <link href="{{ url('assets/css/bootstrap.min.css') }}" rel="stylesheet"> -->
     <link href="{{ url('assets/css/video.min.css') }}" rel="stylesheet">
     <link href="{{ url('assets/css/lightbox.css') }}" rel="stylesheet">
     <link href="{{ url('assets/css/progess.css') }}" rel="stylesheet">
@@ -109,12 +111,11 @@
             let isAjaxSubmit = "{{ get_theme_setting('ajax_submit') }}"
     </script>
     <script src="{{ url('assets/js/jquery-2.1.4.min.js') }}"></script>
-    <script src="{{ url('assets/js/bootstrap.min.js') }}"></script>
+    <!-- <script src="{{ url('assets/js/bootstrap.min.js') }}"></script> -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.0/jquery.validate.min.js"></script>
-    <script type="text/javascript" src="https://www.googleadservices.com/pagead/conversion_async.js"
-        charset="utf-8"></script>
-    <script src='https://widgets.sociablekit.com/google-reviews/widget.js' async defer></script>
+    <script type="text/javascript" src="https://www.googleadservices.com/pagead/conversion_async.js" charset="utf-8"></script>
     <script src="{{ url('assets/js/popper.min.js') }}"></script>
     <script src="{{ url('assets/js/owl.carousel.min.js') }}"></script>
     <script src="{{ url('assets/js/jarallax.js') }}"></script>

@@ -167,6 +167,12 @@
             </li>
          </ul>
       </li>
+      <li class="menu-item {{ request()->routeIs('admin-ai-chat*') ? 'active' : '' }}">
+         <a href="{{ route('admin-ai-chat') }}" class="menu-link">
+            <i class="menu-icon tf-icons bx bx-bot"></i>
+            <div data-i18n="Chat with AI">Chat with AI</div>
+         </a>
+      </li>
       <li
          class="menu-item {{ request()->routeIs('admin-events') || request()->routeIs('admin-event-types') ? 'active open' : '' }}">
          <a href="javascript:void(0)" class="menu-link menu-toggle">

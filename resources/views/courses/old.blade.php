@@ -183,16 +183,18 @@
                               <div class="">
                                  <div class="affiliate-market-guide mb65">
                                     <div class="affiliate-market-accordion">
-                                       <div id="accordion" class="panel-group">
+                                       <div id="course-curriculum-accordion" class="panel-group">
                                           @foreach($carriculams as $key => $carriculam)
                                              @if($carriculam->name)
                                                 <div class="panel">
-                                                   <div class="panel-title" id="heading{{$key}}">
+                                                   <div class="panel-title" id="course-curriculum-heading-{{$key}}">
                                                       <div class="ac-head">
                                                          <button
+                                                            type="button"
                                                             class="btn btn-link module_title {{ (count($carriculams) > 1) ? 'collapsed' : '' }}"
-                                                            data-toggle="collapse" data-target="#collapse{{$key}}"
-                                                            aria-expanded="true" aria-controls="collapse{{$key}}">
+                                                            data-course-collapse="course-curriculum-collapse-{{$key}}"
+                                                            aria-expanded="{{ (count($carriculams) > 1) ? 'false' : 'true' }}"
+                                                            aria-controls="course-curriculum-collapse-{{$key}}">
                                                             <span>{{ ($key < "9") ? "0" : ""}}{{$key + 1}}</span>
                                                             {{$carriculam->name}}
                                                          </button>
@@ -202,9 +204,9 @@
                                                          </div>
                                                       </div>
                                                    </div>
-                                                   <div id="collapse{{$key}}"
+                                                   <div id="course-curriculum-collapse-{{$key}}"
                                                       class="collapse {{ (count($carriculams) > 1) ? '' : 'show' }}"
-                                                      aria-labelledby="heading{{$key}}" data-parent="#accordion">
+                                                      aria-labelledby="course-curriculum-heading-{{$key}}">
                                                       <div class="panel-body">
                                                          @foreach(json_decode($carriculam->lecture) as $key => $lecture)
                                                             <div class="module-lecture">
@@ -506,4 +508,33 @@
 @section('script')
    <!-- ============================================================== -->
    <!-- CHARTS -->
+   <script>
+      document.addEventListener('click', function (event) {
+         var button = event.target.closest('[data-course-collapse]');
+         if (!button) {
+            return;
+         }
+
+         var accordion = document.getElementById('course-curriculum-accordion');
+         var target = document.getElementById(button.getAttribute('data-course-collapse'));
+         if (!accordion || !target || !accordion.contains(target)) {
+            return;
+         }
+
+         var isOpen = target.classList.contains('show');
+         accordion.querySelectorAll('.collapse.show').forEach(function (panel) {
+            panel.classList.remove('show');
+         });
+         accordion.querySelectorAll('[data-course-collapse]').forEach(function (trigger) {
+            trigger.classList.add('collapsed');
+            trigger.setAttribute('aria-expanded', 'false');
+         });
+
+         if (!isOpen) {
+            target.classList.add('show');
+            button.classList.remove('collapsed');
+            button.setAttribute('aria-expanded', 'true');
+         }
+      });
+   </script>
 @endsection

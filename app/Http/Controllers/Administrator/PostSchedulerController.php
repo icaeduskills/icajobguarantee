@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Administrator;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
 use App\Models\PostScheduler;
-use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class PostSchedulerController extends Controller
@@ -61,7 +62,7 @@ class PostSchedulerController extends Controller
             'auth_url'         => 'https://www.linkedin.com/oauth/v2/authorization',
             'token_url'        => 'https://www.linkedin.com/oauth/v2/accessToken',
             'profile_url'      => 'https://api.linkedin.com/v2/userinfo',
-            'scopes'           => 'openid profile email w_member_social r_organization_social w_organization_social',
+            'scopes'           => 'openid profile email w_member_social',
             'account_id_label' => 'Organization / Person URN',
             'id_placeholder'   => 'e.g. urn:li:organization:123456',
             'client_label'     => 'LinkedIn Client ID',
@@ -187,7 +188,8 @@ class PostSchedulerController extends Controller
      */
     public function add()
     {
-        return view('administrator.post-schedulers.add');
+        $platformOptions = $this->getSchedulerTypeOptions();
+        return view('administrator.post-schedulers.add', compact('platformOptions'));
     }
 
     /**
@@ -219,11 +221,11 @@ class PostSchedulerController extends Controller
             $data['status'] = $request->input('status', 'pending');
             $data['image_type'] = $request->input('image_type', 'single');
 
-            if ($request->filled('settings_raw')) {
-                $decoded = json_decode($request->input('settings_raw'), true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $data['settings'] = $decoded;
-                }
+            $decodedSettings = $this->parseRequestSettingsPayload($request);
+            if ($decodedSettings !== null) {
+                $data['settings'] = $decodedSettings;
+            } elseif (array_key_exists('settings', $data) && trim((string) $data['settings']) === '') {
+                $data['settings'] = null;
             }
 
             $created = PostScheduler::create($data);
@@ -247,7 +249,8 @@ class PostSchedulerController extends Controller
     {
         try {
             $postScheduler = PostScheduler::where('uuid', $uuid)->firstOrFail();
-            return view('administrator.post-schedulers.show', compact('postScheduler'));
+            $platformOptions = $this->getSchedulerTypeOptions();
+            return view('administrator.post-schedulers.show', compact('postScheduler', 'platformOptions'));
         } catch (\Exception $e) {
             return redirect()->route('admin-post-schedulers')->withErrors(['error' => 'Post Scheduler not found!']);
         }
@@ -282,11 +285,11 @@ class PostSchedulerController extends Controller
             $postScheduler = PostScheduler::where('uuid', $request->input('uuid'))->firstOrFail();
             $data = $request->except(['_token', '_method']);
 
-            if ($request->filled('settings_raw')) {
-                $decoded = json_decode($request->input('settings_raw'), true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $data['settings'] = $decoded;
-                }
+            $decodedSettings = $this->parseRequestSettingsPayload($request);
+            if ($decodedSettings !== null) {
+                $data['settings'] = $decodedSettings;
+            } elseif (array_key_exists('settings', $data) && trim((string) $data['settings']) === '') {
+                $data['settings'] = null;
             }
 
             if (!$postScheduler->update($data)) {
@@ -376,11 +379,15 @@ class PostSchedulerController extends Controller
         try {
             $accounts = [];
             $connectedCount = 0;
+            $configuredCount = 0;
 
             foreach (self::SOCIAL_PLATFORMS as $key => $meta) {
                 $config = $this->getSocialAccountConfig($key);
                 if (!empty($config['is_connected'])) {
                     $connectedCount++;
+                }
+                if (!empty($config['is_configured'])) {
+                    $configuredCount++;
                 }
                 $accounts[$key] = array_merge($meta, $config, [
                     'key'          => $key,
@@ -402,6 +409,7 @@ class PostSchedulerController extends Controller
             return view('administrator.post-schedulers.settings', compact(
                 'accounts',
                 'connectedCount',
+                'configuredCount',
                 'globalSettings'
             ));
         } catch (\Exception $e) {
@@ -417,6 +425,11 @@ class PostSchedulerController extends Controller
         $scope = $request->input('scope', 'platform');
 
         if ($scope === 'global') {
+            $rawWebhookUrl = trim((string) $request->input('webhook_url', ''));
+            if ($rawWebhookUrl !== '' && !preg_match('#^https?://#i', $rawWebhookUrl)) {
+                $request->merge(['webhook_url' => 'https://' . ltrim($rawWebhookUrl, '/')]);
+            }
+
             $validated = $request->validate([
                 'default_timezone'         => 'required|string|max:100',
                 'analytics_sync_frequency' => 'required|in:hourly,daily,weekly,manual',
@@ -425,25 +438,34 @@ class PostSchedulerController extends Controller
                 'webhook_url'              => 'nullable|url|max:500',
             ]);
 
-            $payload = [
-                'default_timezone'         => $validated['default_timezone'],
-                'auto_publish_enabled'     => $request->boolean('auto_publish_enabled'),
-                'analytics_sync_frequency' => $validated['analytics_sync_frequency'],
-                'default_utm_source'       => trim((string) ($validated['default_utm_source'] ?? 'social')),
-                'default_utm_medium'       => trim((string) ($validated['default_utm_medium'] ?? 'organic')),
-                'webhook_url'              => trim((string) ($validated['webhook_url'] ?? '')),
-                'updated_at'               => now()->toDateTimeString(),
-            ];
+            try {
+                $payload = [
+                    'default_timezone'         => $validated['default_timezone'],
+                    'auto_publish_enabled'     => $request->boolean('auto_publish_enabled'),
+                    'analytics_sync_frequency' => $validated['analytics_sync_frequency'],
+                    'default_utm_source'       => trim((string) ($validated['default_utm_source'] ?? 'social')),
+                    'default_utm_medium'       => trim((string) ($validated['default_utm_medium'] ?? 'organic')),
+                    'webhook_url'              => trim((string) ($validated['webhook_url'] ?? '')),
+                    'updated_at'               => now()->toDateTimeString(),
+                ];
 
-            $this->saveJsonSetting('post_scheduler_global_settings', $payload);
+                $this->saveJsonSetting('post_scheduler_global_settings', $payload);
 
-            return redirect()->route('admin-post-scheduler-settings')
-                ->with('message', 'Global scheduler & analytics settings saved successfully!');
+                return redirect()->route('admin-post-scheduler-settings')
+                    ->with('message', 'Global scheduler & analytics settings saved successfully!');
+            } catch (\Exception $e) {
+                return redirect()->back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            }
         }
 
         $platform = strtolower((string) $request->input('platform'));
         if (!array_key_exists($platform, self::SOCIAL_PLATFORMS)) {
             return redirect()->back()->withErrors(['error' => 'Unsupported social media platform selected.']);
+        }
+
+        $rawProfileUrl = trim((string) $request->input('profile_url', ''));
+        if ($rawProfileUrl !== '' && !preg_match('#^https?://#i', $rawProfileUrl)) {
+            $request->merge(['profile_url' => 'https://' . ltrim($rawProfileUrl, '/')]);
         }
 
         $request->validate([
@@ -453,6 +475,7 @@ class PostSchedulerController extends Controller
             'account_name'  => 'nullable|string|max:255',
             'profile_url'   => 'nullable|url|max:500',
             'access_token'  => 'nullable|string|max:2000',
+            'scopes'        => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -461,6 +484,7 @@ class PostSchedulerController extends Controller
             $clientId = trim((string) $request->input('client_id', ''));
             $clientSecret = trim((string) $request->input('client_secret', ''));
             $accessToken = trim((string) $request->input('access_token', ''));
+            $scopes = trim((string) $request->input('scopes', ''));
 
             if ($platform === 'gmb') {
                 if ($clientId !== '') {
@@ -471,12 +495,18 @@ class PostSchedulerController extends Controller
                 }
             }
 
+            $defaultScopes = self::SOCIAL_PLATFORMS[$platform]['scopes'] ?? '';
+            $resolvedScopes = $request->exists('scopes')
+                ? ($scopes === $defaultScopes ? '' : $scopes)
+                : ($existing['scopes'] ?? '');
+
             $updated = [
                 'client_id'      => $clientId !== '' ? $clientId : ($existing['client_id'] ?? ''),
                 'client_secret'  => $clientSecret !== '' ? $clientSecret : ($existing['client_secret'] ?? ''),
                 'account_id'     => trim((string) $request->input('account_id', $existing['account_id'] ?? '')),
                 'account_name'   => trim((string) $request->input('account_name', $existing['account_name'] ?? '')),
                 'profile_url'    => trim((string) $request->input('profile_url', $existing['profile_url'] ?? '')),
+                'scopes'         => $resolvedScopes,
                 'access_token'   => $accessToken !== '' ? $accessToken : ($existing['access_token'] ?? ''),
                 'refresh_token'  => $existing['refresh_token'] ?? '',
                 'auto_publish'   => $request->boolean('auto_publish'),
@@ -490,11 +520,15 @@ class PostSchedulerController extends Controller
 
             $this->saveJsonSetting("social_account_{$platform}", $updated);
 
+            if ($request->boolean('connect_after_save')) {
+                return $this->connectSocial($platform);
+            }
+
             $platformName = self::SOCIAL_PLATFORMS[$platform]['name'];
             return redirect()->route('admin-post-scheduler-settings')
                 ->with('message', "{$platformName} connection settings updated successfully!");
         } catch (\Exception $e) {
-            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['error' => $e->getMessage()]);
         }
     }
 
@@ -533,7 +567,7 @@ class PostSchedulerController extends Controller
             'client_id'     => $config['client_id'],
             'redirect_uri'  => route('admin-post-scheduler-callback', $platform),
             'response_type' => 'code',
-            'scope'         => $meta['scopes'],
+            'scope'         => !empty($config['scopes']) ? $config['scopes'] : $meta['scopes'],
             'state'         => $state,
         ];
 
@@ -727,8 +761,9 @@ class PostSchedulerController extends Controller
                 return $this->streamAnalysisCsv($allItems);
             }
 
-            $kpis = $this->computeAnalysisKpis($allItems);
-            $platformBreakdown = $this->computePlatformBreakdown($allItems);
+            $accountConfigs = $this->loadAllSocialAccountConfigs();
+            $kpis = $this->computeAnalysisKpis($allItems, $accountConfigs);
+            $platformBreakdown = $this->computePlatformBreakdown($allItems, $filters['platform'], $accountConfigs);
             $categoryBreakdown = $this->computeCategoryBreakdown($allItems);
             $keywordStats = $this->computeKeywordStats($allItems);
             $trendSeries = $this->computeTrendSeries($allItems);
@@ -749,11 +784,7 @@ class PostSchedulerController extends Controller
             );
 
             $availablePlatforms = $this->getAvailablePlatformOptions();
-            $availableCategories = PostScheduler::whereNotNull('category')
-                ->where('category', '!=', '')
-                ->distinct()
-                ->orderBy('category', 'asc')
-                ->pluck('category');
+            $availableCategories = $this->getAvailableCategoriesForPlatform($filters['platform']);
 
             return view('administrator.post-schedulers.analysis', compact(
                 'filters',
@@ -912,20 +943,33 @@ class PostSchedulerController extends Controller
             }
         }
 
+        $hasAnyCredential = !empty($stored['client_id'])
+            || !empty($stored['client_secret'])
+            || !empty($stored['account_id'])
+            || !empty($stored['account_name'])
+            || !empty($stored['profile_url'])
+            || $hasToken;
+
+        $defaultScopes = self::SOCIAL_PLATFORMS[$platform]['scopes'] ?? '';
+
         return [
             'client_id'      => $stored['client_id'] ?? '',
+            'client_secret'  => $stored['client_secret'] ?? '',
             'has_secret'     => !empty($stored['client_secret']),
             'account_id'     => $stored['account_id'] ?? '',
             'account_name'   => $stored['account_name'] ?? '',
             'profile_url'    => $stored['profile_url'] ?? '',
+            'scopes'         => !empty($stored['scopes']) ? $stored['scopes'] : $defaultScopes,
+            'default_scopes' => $defaultScopes,
             'access_token'   => $stored['access_token'] ?? '',
             'has_token'      => $hasToken,
             'is_connected'   => $hasToken && !$isExpired,
             'is_expired'     => $isExpired,
-            'is_configured'  => !empty($stored['client_id']),
+            'is_configured'  => $hasAnyCredential,
             'auto_publish'   => (bool) ($stored['auto_publish'] ?? true),
             'sync_analytics' => (bool) ($stored['sync_analytics'] ?? true),
             'connected_at'   => $stored['connected_at'] ?? null,
+            'updated_at'     => $stored['updated_at'] ?? null,
             'expires_at'     => $stored['expires_at'] ?? null,
         ];
     }
@@ -1038,7 +1082,7 @@ class PostSchedulerController extends Controller
     }
 
     /**
-     * Resolve and normalize filters for the analysis dashboard.
+     * Resolve and normalize filters for the analysis dashboard (defaults to Instagram for fast loading).
      */
     protected function resolveAnalysisFilters(Request $request): array
     {
@@ -1052,12 +1096,23 @@ class PostSchedulerController extends Controller
             $dateTo = Carbon::now()->format('Y-m-d');
         }
 
+        $availablePlatforms = $this->getAvailablePlatformOptions();
+        $platform = strtolower(trim((string) $request->input('platform', 'instagram')));
+        if ($platform === '' || $platform === 'all' || !array_key_exists($platform, $availablePlatforms)) {
+            $platform = 'instagram';
+        }
+
+        $category = trim((string) $request->input('category', ''));
+        if (strtolower($category) === 'all') {
+            $category = '';
+        }
+
         return [
             'range'      => $range,
             'date_from'  => $dateFrom,
             'date_to'    => $dateTo,
-            'platform'   => strtolower((string) $request->input('platform', 'all')),
-            'category'   => (string) $request->input('category', ''),
+            'platform'   => $platform,
+            'category'   => $category,
             'status'     => strtolower((string) $request->input('status', 'all')),
             'search'     => trim((string) $request->input('search', '')),
             'source'     => strtolower((string) $request->input('source', 'all')),
@@ -1067,14 +1122,46 @@ class PostSchedulerController extends Controller
     }
 
     /**
-     * Collect and filter unified social post performance items from PostScheduler and GMB Posts.
+     * Collect and filter social post performance items strictly for the selected platform at the DB layer.
      */
     protected function collectUnifiedSocialPosts(array $filters)
     {
         $items = collect();
+        $selectedPlatform = $filters['platform'];
 
         if ($filters['source'] === 'all' || $filters['source'] === 'scheduler') {
-            $schedulers = PostScheduler::query()->get();
+            $schedulerQuery = PostScheduler::query()->select([
+                'id',
+                'uuid',
+                'topic',
+                'type',
+                'category',
+                'url',
+                'primary_keyword',
+                'secondary_keyword',
+                'hashtags',
+                'schedule_date',
+                'created_at',
+                'status',
+                'settings',
+            ]);
+
+            $this->applySchedulerPlatformScope($schedulerQuery, $selectedPlatform);
+
+            if ($filters['category'] !== '') {
+                $schedulerQuery->whereRaw('LOWER(category) = ?', [mb_strtolower($filters['category'])]);
+            }
+            if ($filters['status'] !== '' && $filters['status'] !== 'all') {
+                $schedulerQuery->where('status', $filters['status']);
+            }
+            if (!empty($filters['date_from'])) {
+                $schedulerQuery->whereRaw('COALESCE(schedule_date, created_at) >= ?', [$filters['date_from'] . ' 00:00:00']);
+            }
+            if (!empty($filters['date_to'])) {
+                $schedulerQuery->whereRaw('COALESCE(schedule_date, created_at) <= ?', [$filters['date_to'] . ' 23:59:59']);
+            }
+
+            $schedulers = $schedulerQuery->get();
             foreach ($schedulers as $row) {
                 $platformKey = $this->normalizePlatformKey($row->type);
                 $platformLabel = self::SOCIAL_PLATFORMS[$platformKey]['short'] ?? ucfirst($row->type ?: 'General');
@@ -1128,8 +1215,37 @@ class PostSchedulerController extends Controller
             }
         }
 
-        if ($filters['source'] === 'all' || $filters['source'] === 'gmb') {
-            $gmbPosts = Post::query()->get();
+        if ($selectedPlatform === 'gmb' && ($filters['source'] === 'all' || $filters['source'] === 'gmb')) {
+            $gmbQuery = Post::query()->select([
+                'id',
+                'uuid',
+                'post_id',
+                'google_post_id',
+                'summary',
+                'topic_type',
+                'state',
+                'status',
+                'centre_title',
+                'cta_action_type',
+                'cta_url',
+                'search_url',
+                'create_time',
+                'created_at',
+                'update_time',
+                'raw',
+            ]);
+
+            if ($filters['category'] !== '') {
+                $gmbQuery->whereRaw('LOWER(topic_type) = ?', [mb_strtolower($filters['category'])]);
+            }
+            if (!empty($filters['date_from'])) {
+                $gmbQuery->whereRaw('COALESCE(create_time, created_at) >= ?', [$filters['date_from'] . ' 00:00:00']);
+            }
+            if (!empty($filters['date_to'])) {
+                $gmbQuery->whereRaw('COALESCE(create_time, created_at) <= ?', [$filters['date_to'] . ' 23:59:59']);
+            }
+
+            $gmbPosts = $gmbQuery->get();
             foreach ($gmbPosts as $gmb) {
                 $raw = is_array($gmb->raw) ? $gmb->raw : [];
                 $analytics = is_array($raw['analytics'] ?? null) ? $raw['analytics'] : [];
@@ -1178,9 +1294,9 @@ class PostSchedulerController extends Controller
             }
         }
 
-        // Apply filters
+        // Apply remaining in-memory filters (search + GMB status normalization)
         $filtered = $items->filter(function ($item) use ($filters) {
-            if ($filters['platform'] !== '' && $filters['platform'] !== 'all' && $item->platform_key !== $filters['platform']) {
+            if ($item->platform_key !== $filters['platform']) {
                 return false;
             }
             if ($filters['category'] !== '' && strcasecmp($item->category, $filters['category']) !== 0) {
@@ -1232,7 +1348,7 @@ class PostSchedulerController extends Controller
     /**
      * Compute global KPI aggregates for the filtered post collection.
      */
-    protected function computeAnalysisKpis($items): array
+    protected function computeAnalysisKpis($items, array $accountConfigs = []): array
     {
         $total = $items->count();
         $published = $items->where('status', 'published')->count();
@@ -1253,7 +1369,8 @@ class PostSchedulerController extends Controller
         $attempted = $published + $failed;
         $connectedCount = 0;
         foreach (array_keys(self::SOCIAL_PLATFORMS) as $key) {
-            if (!empty($this->getSocialAccountConfig($key)['is_connected'])) {
+            $cfg = $accountConfigs[$key] ?? $this->getSocialAccountConfig($key);
+            if (!empty($cfg['is_connected'])) {
                 $connectedCount++;
             }
         }
@@ -1282,84 +1399,60 @@ class PostSchedulerController extends Controller
     }
 
     /**
-     * Group performance statistics by social media platform.
+     * Compute performance breakdown strictly for the selected social media platform.
      */
-    protected function computePlatformBreakdown($items): array
+    protected function computePlatformBreakdown($items, string $selectedPlatform, array $accountConfigs = []): array
     {
-        $breakdown = [];
-        foreach (self::SOCIAL_PLATFORMS as $key => $meta) {
-            $config = $this->getSocialAccountConfig($key);
-            $breakdown[$key] = [
-                'key'             => $key,
-                'name'            => $meta['short'],
-                'icon'            => $meta['icon'],
-                'color'           => $meta['color'],
-                'is_connected'    => $config['is_connected'],
-                'account_name'    => $config['account_name'],
-                'total'           => 0,
-                'published'       => 0,
-                'scheduled'       => 0,
-                'pending'         => 0,
-                'failed'          => 0,
-                'impressions'     => 0,
-                'reach'           => 0,
-                'likes'           => 0,
-                'comments'        => 0,
-                'shares'          => 0,
-                'clicks'          => 0,
-                'engagements'     => 0,
-                'engagement_rate' => 0.0,
-                'ctr'             => 0.0,
-            ];
-        }
+        $meta = self::SOCIAL_PLATFORMS[$selectedPlatform] ?? null;
+        $config = $accountConfigs[$selectedPlatform] ?? ($meta ? $this->getSocialAccountConfig($selectedPlatform) : [
+            'is_connected' => false,
+            'account_name' => '',
+        ]);
+
+        $fallbackLabel = $this->getAvailablePlatformOptions()[$selectedPlatform] ?? ucfirst($selectedPlatform);
+
+        $row = [
+            'key'             => $selectedPlatform,
+            'name'            => $meta['short'] ?? $fallbackLabel,
+            'icon'            => $meta['icon'] ?? 'bx bx-globe',
+            'color'           => $meta['color'] ?? '#696cff',
+            'is_connected'    => (bool) ($config['is_connected'] ?? false),
+            'account_name'    => (string) ($config['account_name'] ?? ''),
+            'total'           => 0,
+            'published'       => 0,
+            'scheduled'       => 0,
+            'pending'         => 0,
+            'failed'          => 0,
+            'impressions'     => 0,
+            'reach'           => 0,
+            'likes'           => 0,
+            'comments'        => 0,
+            'shares'          => 0,
+            'clicks'          => 0,
+            'engagements'     => 0,
+            'engagement_rate' => 0.0,
+            'ctr'             => 0.0,
+        ];
 
         foreach ($items as $item) {
-            $key = $item->platform_key;
-            if (!isset($breakdown[$key])) {
-                $breakdown[$key] = [
-                    'key'             => $key,
-                    'name'            => $item->platform_label,
-                    'icon'            => 'bx bx-globe',
-                    'color'           => '#696cff',
-                    'is_connected'    => false,
-                    'account_name'    => '',
-                    'total'           => 0,
-                    'published'       => 0,
-                    'scheduled'       => 0,
-                    'pending'         => 0,
-                    'failed'          => 0,
-                    'impressions'     => 0,
-                    'reach'           => 0,
-                    'likes'           => 0,
-                    'comments'        => 0,
-                    'shares'          => 0,
-                    'clicks'          => 0,
-                    'engagements'     => 0,
-                    'engagement_rate' => 0.0,
-                    'ctr'             => 0.0,
-                ];
+            $row['total']++;
+            if (isset($row[$item->status])) {
+                $row[$item->status]++;
             }
-
-            $breakdown[$key]['total']++;
-            if (isset($breakdown[$key][$item->status])) {
-                $breakdown[$key][$item->status]++;
-            }
-            $breakdown[$key]['impressions'] += $item->impressions;
-            $breakdown[$key]['reach'] += $item->reach;
-            $breakdown[$key]['likes'] += $item->likes;
-            $breakdown[$key]['comments'] += $item->comments;
-            $breakdown[$key]['shares'] += $item->shares;
-            $breakdown[$key]['clicks'] += $item->clicks;
-            $breakdown[$key]['engagements'] += $item->engagements;
+            $row['impressions'] += $item->impressions;
+            $row['reach'] += $item->reach;
+            $row['likes'] += $item->likes;
+            $row['comments'] += $item->comments;
+            $row['shares'] += $item->shares;
+            $row['clicks'] += $item->clicks;
+            $row['engagements'] += $item->engagements;
         }
 
-        foreach ($breakdown as $key => $row) {
-            $imp = $row['impressions'];
-            $breakdown[$key]['engagement_rate'] = $imp > 0 ? round(($row['engagements'] / $imp) * 100, 2) : 0.0;
-            $breakdown[$key]['ctr'] = $imp > 0 ? round(($row['clicks'] / $imp) * 100, 2) : 0.0;
-        }
+        $imp = $row['impressions'];
+        $row['engagement_rate'] = $imp > 0 ? round(($row['engagements'] / $imp) * 100, 2) : 0.0;
+        $row['ctr'] = $imp > 0 ? round(($row['clicks'] / $imp) * 100, 2) : 0.0;
 
-        return array_values($breakdown);
+        return [$row];
     }
 
     /**
@@ -1543,12 +1636,17 @@ class PostSchedulerController extends Controller
     }
 
     /**
-     * Return dropdown options for platforms in analysis filter.
+     * Return dropdown options for platforms in analysis filter (Instagram placed first as default).
      */
     protected function getAvailablePlatformOptions(): array
     {
-        $options = [];
+        $options = [
+            'instagram' => self::SOCIAL_PLATFORMS['instagram']['short'],
+        ];
         foreach (self::SOCIAL_PLATFORMS as $key => $meta) {
+            if ($key === 'instagram') {
+                continue;
+            }
             $options[$key] = $meta['short'];
         }
         $options['blog'] = 'Blog';
@@ -1557,36 +1655,218 @@ class PostSchedulerController extends Controller
     }
 
     /**
-     * Read JSON setting value safely from settings table.
+     * Get canonical database `type` aliases corresponding to a platform key.
+     */
+    protected function getPlatformTypeAliases(string $platform): array
+    {
+        return match ($platform) {
+            'twitter'   => ['twitter', 'x'],
+            'facebook'  => ['facebook', 'fb'],
+            'instagram' => ['instagram', 'ig'],
+            'linkedin'  => ['linkedin'],
+            'youtube'   => ['youtube', 'yt'],
+            'pinterest' => ['pinterest'],
+            'gmb'       => ['gmb', 'google', 'google business', 'google business profile'],
+            default     => [$platform],
+        };
+    }
+
+    /**
+     * Scope a PostScheduler Eloquent query strictly to rows matching the selected platform.
+     */
+    protected function applySchedulerPlatformScope($query, string $platform): void
+    {
+        if ($platform === 'general') {
+            $query->where(function ($q) {
+                $q->whereNull('type')
+                    ->orWhere('type', '')
+                    ->orWhereRaw("LOWER(TRIM(type)) = 'general'");
+            });
+            return;
+        }
+
+        $aliases = $this->getPlatformTypeAliases($platform);
+        $placeholders = implode(', ', array_fill(0, count($aliases), '?'));
+        $query->whereRaw("LOWER(TRIM(COALESCE(type, ''))) IN ({$placeholders})", $aliases);
+    }
+
+    /**
+     * Load distinct categories scoped to the currently selected platform.
+     */
+    protected function getAvailableCategoriesForPlatform(string $platform)
+    {
+        if ($platform === 'gmb') {
+            return Post::query()
+                ->whereNotNull('topic_type')
+                ->where('topic_type', '!=', '')
+                ->distinct()
+                ->orderBy('topic_type', 'asc')
+                ->pluck('topic_type');
+        }
+
+        $query = PostScheduler::query()
+            ->whereNotNull('category')
+            ->where('category', '!=', '');
+        $this->applySchedulerPlatformScope($query, $platform);
+
+        return $query->distinct()->orderBy('category', 'asc')->pluck('category');
+    }
+
+    /**
+     * Load all configured social platform statuses once for KPIs without repeated queries.
+     */
+    protected function loadAllSocialAccountConfigs(): array
+    {
+        $configs = [];
+        foreach (array_keys(self::SOCIAL_PLATFORMS) as $key) {
+            $configs[$key] = $this->getSocialAccountConfig($key);
+        }
+        return $configs;
+    }
+
+    /**
+     * Build post type select options reflecting configured & connected social accounts.
+     */
+    protected function getSchedulerTypeOptions(): array
+    {
+        $options = [
+            ['value' => 'Blog', 'label' => 'Blog', 'status' => ''],
+        ];
+
+        $legacyMap = [
+            'linkedin' => 'Linkedin',
+        ];
+
+        foreach (self::SOCIAL_PLATFORMS as $key => $meta) {
+            $value = $legacyMap[$key] ?? $meta['short'];
+            $cfg = $this->getSocialAccountConfig($key);
+            $status = '';
+            if (!empty($cfg['is_connected'])) {
+                $status = !empty($cfg['account_name']) ? "Connected: {$cfg['account_name']}" : 'Connected';
+            } elseif (!empty($cfg['is_configured'])) {
+                $status = !empty($cfg['account_name']) ? "Configured: {$cfg['account_name']}" : 'Configured';
+            }
+
+            $options[] = [
+                'value'  => $value,
+                'label'  => $meta['name'],
+                'status' => $status,
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Decode JSON payload submitted from `settings` or `settings_raw`.
+     */
+    protected function parseRequestSettingsPayload(Request $request): ?array
+    {
+        $raw = $request->filled('settings_raw')
+            ? $request->input('settings_raw')
+            : $request->input('settings');
+
+        if (is_array($raw)) {
+            return $raw;
+        }
+
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Read JSON setting value safely from settings table (supports chunked storage fallback).
      */
     protected function getJsonSetting(string $key, array $default = []): array
     {
-        $record = Setting::where('key', $key)->first();
+        $record = DB::table('settings')->where('key', $key)->orderByDesc('id')->first();
         if (!$record || empty($record->value)) {
             return $default;
         }
-        $decoded = json_decode($record->value, true);
+
+        $rawValue = (string) $record->value;
+        if (str_starts_with($rawValue, '__chunked__:')) {
+            $count = (int) substr($rawValue, strlen('__chunked__:'));
+            if ($count <= 0) {
+                return $default;
+            }
+            $assembled = '';
+            for ($i = 0; $i < $count; $i++) {
+                $part = DB::table('settings')->where('key', "{$key}__p{$i}")->orderByDesc('id')->value('value');
+                if ($part === null) {
+                    return $default;
+                }
+                $assembled .= (string) $part;
+            }
+            $rawValue = $assembled;
+        }
+
+        $decoded = json_decode($rawValue, true);
         return is_array($decoded) ? $decoded : $default;
     }
 
     /**
-     * Save JSON setting value safely into settings table.
+     * Save JSON setting value safely into settings table, falling back to chunks if column length is capped.
      */
     protected function saveJsonSetting(string $key, array $value): void
     {
-        $this->saveRawSetting($key, json_encode($value));
+        $json = json_encode($value);
+        try {
+            $this->saveRawSetting($key, $json);
+            $stored = DB::table('settings')->where('key', $key)->orderByDesc('id')->value('value');
+            if ($stored === $json) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            $msg = strtolower($e->getMessage());
+            if (!str_contains($msg, 'too long') && !str_contains($msg, '22001') && !str_contains($msg, '1406')) {
+                throw $e;
+            }
+        }
+
+        // Preserve full payload even when settings.value is a short VARCHAR column (e.g. VARCHAR(255))
+        $chunks = str_split($json, 190);
+        foreach ($chunks as $idx => $chunk) {
+            $this->saveRawSetting("{$key}__p{$idx}", $chunk);
+        }
+        $this->saveRawSetting($key, '__chunked__:' . count($chunks));
     }
 
     /**
-     * Upsert raw string setting value into settings table.
+     * Upsert raw string setting value into settings table without assuming optional timestamp columns.
      */
     protected function saveRawSetting(string $key, string $value): void
     {
-        $existing = Setting::where('key', $key)->first();
+        $hasCreatedAt = Schema::hasColumn('settings', 'created_at');
+        $hasUpdatedAt = Schema::hasColumn('settings', 'updated_at');
+
+        $existing = DB::table('settings')->where('key', $key)->orderByDesc('id')->first();
         if ($existing) {
-            $existing->update(['value' => $value]);
-        } else {
-            Setting::create(['key' => $key, 'value' => $value]);
+            $updateData = ['value' => $value];
+            if ($hasUpdatedAt) {
+                $updateData['updated_at'] = now();
+            }
+            DB::table('settings')->where('key', $key)->update($updateData);
+            return;
         }
+
+        $insertData = [
+            'key'   => $key,
+            'value' => $value,
+        ];
+        if ($hasCreatedAt) {
+            $insertData['created_at'] = now();
+        }
+        if ($hasUpdatedAt) {
+            $insertData['updated_at'] = now();
+        }
+
+        DB::table('settings')->insert($insertData);
     }
 }

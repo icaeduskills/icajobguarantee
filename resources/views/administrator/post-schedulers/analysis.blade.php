@@ -41,7 +41,9 @@
 
 @section('content')
 @php
-    $exportParams = array_merge(request()->query(), ['export' => 'csv']);
+    $activePlatformKey = $filters['platform'] ?? 'instagram';
+    $activePlatformName = $availablePlatforms[$activePlatformKey] ?? ucfirst($activePlatformKey);
+    $exportParams = array_merge(request()->query(), ['platform' => $activePlatformKey, 'export' => 'csv']);
     $perPage = (int) request('per_page', 25);
     $statusBadges = [
         'published' => 'bg-label-success',
@@ -58,9 +60,10 @@
             <h4 class="fw-bold mb-1">
                 <i class="bx bx-bar-chart-alt-2 text-primary me-1"></i>
                 Social Media Post Performance Analysis
+                <span class="badge bg-label-primary ms-1 align-middle">{{ $activePlatformName }}</span>
             </h4>
             <p class="text-muted mb-0">
-                Detailed analytics across scheduled social posts and Google My Business updates — reach, engagements, CTR, categories, keywords &amp; trends.
+                Showing performance analytics for <strong>{{ $activePlatformName }}</strong> — use the Platform dropdown below to switch channels.
             </p>
         </div>
 
@@ -121,7 +124,7 @@
                     <div class="btn-group btn-group-sm" role="group" aria-label="Quick Date Range">
                         @foreach(['all' => 'All Time', '7d' => 'Last 7 Days', '30d' => 'Last 30 Days', '90d' => 'Last 90 Days'] as $rangeKey => $rangeLabel)
                             @php
-                                $presetQuery = array_merge(request()->except(['page', 'date_from', 'date_to']), ['range' => $rangeKey]);
+                                $presetQuery = array_merge(request()->except(['page', 'date_from', 'date_to']), ['platform' => $activePlatformKey, 'range' => $rangeKey]);
                             @endphp
                             <a href="{{ route('admin-add-post-analysis', $presetQuery) }}"
                                class="btn {{ ($filters['range'] ?? 'all') === $rangeKey && empty($filters['date_from']) && empty($filters['date_to']) ? 'btn-primary' : 'btn-outline-primary' }}">
@@ -155,10 +158,9 @@
 
                     <div class="col-md-2 col-sm-6">
                         <label for="platform" class="form-label mb-1">Platform</label>
-                        <select id="platform" name="platform" class="form-select form-select-sm">
-                            <option value="all" {{ ($filters['platform'] ?? 'all') === 'all' ? 'selected' : '' }}>All Platforms</option>
+                        <select id="platform" name="platform" class="form-select form-select-sm border-primary">
                             @foreach($availablePlatforms as $pKey => $pLabel)
-                                <option value="{{ $pKey }}" {{ ($filters['platform'] ?? 'all') === $pKey ? 'selected' : '' }}>
+                                <option value="{{ $pKey }}" {{ $activePlatformKey === $pKey ? 'selected' : '' }}>
                                     {{ $pLabel }}
                                 </option>
                             @endforeach
@@ -168,9 +170,9 @@
                     <div class="col-md-2 col-sm-6">
                         <label for="category" class="form-label mb-1">Category</label>
                         <select id="category" name="category" class="form-select form-select-sm">
-                            <option value="all" {{ ($filters['category'] ?? 'all') === 'all' ? 'selected' : '' }}>All Categories</option>
+                            <option value="all" {{ empty($filters['category']) ? 'selected' : '' }}>All Categories</option>
                             @foreach($availableCategories as $catName)
-                                <option value="{{ $catName }}" {{ ($filters['category'] ?? 'all') === $catName ? 'selected' : '' }}>
+                                <option value="{{ $catName }}" {{ ($filters['category'] ?? '') === $catName ? 'selected' : '' }}>
                                     {{ $catName }}
                                 </option>
                             @endforeach
@@ -385,11 +387,11 @@
         </div>
     </div>
 
-    <!-- Platform-by-Platform Breakdown -->
+    <!-- Selected Platform Breakdown -->
     <div class="card mb-4">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <h5 class="card-title mb-0">Platform-by-Platform Performance</h5>
+                <h5 class="card-title mb-0">{{ $activePlatformName }} Channel Summary</h5>
                 <small class="text-muted">Connection health, publishing output, audience reach, engagements &amp; click performance</small>
             </div>
             <a href="{{ route('admin-post-scheduler-settings') }}" class="btn btn-sm btn-outline-primary">
@@ -826,6 +828,19 @@
 @section('script')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Auto-submit when switching platform dropdown
+    const platformSelect = document.getElementById('platform');
+    const filterForm = document.getElementById('filterForm');
+    if (platformSelect && filterForm) {
+        platformSelect.addEventListener('change', function () {
+            const categorySelect = document.getElementById('category');
+            if (categorySelect) {
+                categorySelect.value = 'all';
+            }
+            filterForm.submit();
+        });
+    }
+
     // Wire Edit Metrics Modal
     document.querySelectorAll('.btn-edit-metrics').forEach(function (btn) {
         btn.addEventListener('click', function () {

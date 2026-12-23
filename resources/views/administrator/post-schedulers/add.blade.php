@@ -69,14 +69,28 @@
 									</datalist>
 								</div>
 								<div class="col-md-6">
-									<label for="type" class="form-label fw-semibold">Type</label>
+									<label for="type" class="form-label fw-semibold">Type / Social Channel</label>
+									@php
+										$selectedType = old('type');
+										$typeOptions = $platformOptions ?? [
+											['value' => 'Blog', 'label' => 'Blog', 'status' => ''],
+											['value' => 'Facebook', 'label' => 'Facebook Page', 'status' => ''],
+											['value' => 'Instagram', 'label' => 'Instagram Business', 'status' => ''],
+											['value' => 'Linkedin', 'label' => 'LinkedIn Page / Profile', 'status' => ''],
+											['value' => 'Twitter', 'label' => 'X (Twitter)', 'status' => ''],
+											['value' => 'YouTube', 'label' => 'YouTube Channel', 'status' => ''],
+											['value' => 'Pinterest', 'label' => 'Pinterest Business', 'status' => ''],
+											['value' => 'Google Business', 'label' => 'Google Business Profile', 'status' => ''],
+										];
+									@endphp
 									<select name="type" id="type" class="select2 form-control custom-select"
 										style="width: 100%; height:36px;">
 										<option value="">Select Post Type</option>
-										<option value="Blog">Blog</option>
-										<option value="Linkedin">Linkedin</option>
-										<option value="Facebook">Facebook</option>
-										<option value="Instagram">Instagram</option>
+										@foreach ($typeOptions as $opt)
+											<option value="{{ $opt['value'] }}" {{ strcasecmp((string) $selectedType, (string) $opt['value']) === 0 ? 'selected' : '' }}>
+												{{ $opt['label'] }}{{ !empty($opt['status']) ? ' (' . $opt['status'] . ')' : '' }}
+											</option>
+										@endforeach
 									</select>
 								</div>
 							</div>
