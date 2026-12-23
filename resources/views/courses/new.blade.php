@@ -1256,6 +1256,60 @@
 </section>
 
 
+
+<section class="course-location-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <h2>Find Excel Course In Your City</h2>
+                </div>
+                <div class="col-lg-12">
+                    <ul>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-kolkata" target="_blank">
+                                Advance excel course in kolkata
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-delhi" target="_blank">
+                                Advanced excel course in Delhi
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-mumbai" target="_blank">
+                                Advanced excel course in mumbai
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-chennai" target="_blank">
+                                Advanced excel course in Chennai
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-hyderabad" target="_blank">
+                                Advanced excel course in Hyderabad
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-ahmedabad" target="_blank">
+                                Advanced excel course in Ahmedabad
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-bangalore" target="_blank">
+                                Advanced excel course in Bangalore
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-pune" target="_blank">
+                                Advanced excel course in Pune
+                            </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
     
     
 
@@ -1264,26 +1318,5 @@
 @endsection
 
 @section('script')
-<script>
-    $(document).ready(function() {
-        if ($('.blog-carousel').length > 0) {
-            $('.blog-carousel').owlCarousel({
-                loop: true,
-                margin: 24,
-                responsiveClass: true,
-                nav: true,
-                dots: true,
-                autoplay: true,
-                autoplayTimeout: 4000,
-                autoplayHoverPause: true,
-                navText: ["<i class='fas fa-arrow-left'></i>", "<i class='fas fa-arrow-right'></i>"],
-                responsive: {
-                    0: { items: 1 },
-                    768: { items: 2 },
-                    1024: { items: 3 }
-                }
-            });
-        }
-    });
-</script>
+
 @endsection
