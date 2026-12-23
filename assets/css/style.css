@@ -3845,7 +3845,7 @@ button.alt-menu-btn.float-left {
 }
 
 .teacher-desc-social li {
-  height: 80px;
+  height: 90px;
   width: 80px;
   text-align: center;
   background-color: #f7f7f7;
@@ -7976,8 +7976,77 @@ span.course-category {
   position: relative;
 }
 
-.banner-city-page .partner-logo img {
-  height: 51px;
+.banner-city-page .banner-logo-wrapper h4 {
+  color: #fff;
+  position: relative;
+  z-index: 2;
+  margin-bottom: 1rem;
+}
+
+.banner-city-page .banner-logo-wrapper ul {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0 -12px;
+  padding: 0;
+}
+
+.banner-city-page .banner-logo-wrapper li {
+  flex: 0 0 33.333333%;
+  margin-bottom: 0.5rem;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.banner-city-page .banner-logo-wrapper img {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  width: auto;
+  height: 65px;
+  margin-bottom: 8px;
+  padding: 5px;
+  border-radius: 5px;
+  background-color: #fff;
+  z-index: 2;
+}
+
+.banner-city-page .banner-logo-wrapper p {
+  color: #fff;
+  font-size: 14px;
+  position: relative;
+  z-index: 2;
+  margin: 0 0 0.5rem;
+}
+
+@media (max-width: 767px) {
+  .banner-city-page .banner-logo-wrapper ul {
+    margin: 0 -8px;
+  }
+
+  .banner-city-page .banner-logo-wrapper li {
+    flex-basis: 50%;
+    padding: 0 8px;
+    margin-bottom: 0.75rem;
+  }
+
+  .banner-city-page .banner-logo-wrapper img {
+    height: 76px;
+  }
+
+  .banner-city-page .banner-logo-wrapper p {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 400px) {
+  .banner-city-page .banner-logo-wrapper img {
+    height: 66px;
+  }
+
+  .banner-city-page .banner-logo-wrapper p {
+    font-size: 12px;
+  }
 }
 
 .banner-pagelanding .banner-form .form-control {
@@ -27432,7 +27501,7 @@ ul.module-tab li:after {
 .ica-employer-hero {
   position: relative;
   overflow: hidden;
-  padding: 144px 0 179px;
+  padding: 144px 0 50px;
   background: #f7f7fc;
   isolation: isolate;
   background-color: #eeedfa;
@@ -30988,18 +31057,28 @@ ul.module-tab li:after {
     box-shadow: 0 12px 35px rgba(42, 33, 129, 0.06);
 }
 
+.sap-compare-table table {
+    display: block;
+    width: 100%;
+}
+
+.sap-compare-table thead,
+.sap-compare-table tbody {
+    display: block;
+}
+
 /* Table header */
 
-.sap-compare-header {
+.sap-compare-table .sap-compare-header {
     display: grid;
     grid-template-columns: 23% 38.5% 38.5%;
     align-items: stretch;
     background: #ffffff;
 }
 
-.sap-compare-feature-heading,
-.sap-compare-ica-heading,
-.sap-compare-other-heading {
+.sap-compare-table .sap-compare-feature-heading,
+.sap-compare-table .sap-compare-ica-heading,
+.sap-compare-table .sap-compare-other-heading {
     min-height: 95px;
     display: flex;
     align-items: center;
@@ -31008,14 +31087,14 @@ ul.module-tab li:after {
     font-weight: 700;
 }
 
-.sap-compare-feature-heading {
+.sap-compare-table .sap-compare-feature-heading {
     color: #77738d;
     background: #f8f7fb;
     font-size: 12px;
     letter-spacing: 1px;
 }
 
-.sap-compare-ica-heading {
+.sap-compare-table .sap-compare-ica-heading {
     position: relative;
     background: #393185;
     color: #ffffff;
@@ -31024,7 +31103,7 @@ ul.module-tab li:after {
     flex-wrap: wrap;
 }
 
-.sap-compare-ica-heading small {
+.sap-compare-table .sap-compare-ica-heading small {
     display: block;
     width: 100%;
     margin-left: 38px;
@@ -31034,7 +31113,7 @@ ul.module-tab li:after {
     font-weight: 400;
 }
 
-.sap-compare-heading-icon {
+.sap-compare-table .sap-compare-heading-icon {
     width: 27px;
     height: 27px;
     display: inline-flex;
@@ -31047,7 +31126,7 @@ ul.module-tab li:after {
     flex: 0 0 27px;
 }
 
-.sap-compare-other-heading {
+.sap-compare-table .sap-compare-other-heading {
     background: #f0eff6;
     color: #39354f;
     font-size: 15px;
@@ -31055,28 +31134,29 @@ ul.module-tab li:after {
 
 /* Comparison rows */
 
-.sap-compare-row {
+.sap-compare-table .sap-compare-row {
     display: grid;
     grid-template-columns: 23% 38.5% 38.5%;
     border-top: 1px solid #eae8f1;
     align-items: stretch;
 }
 
-.sap-compare-feature,
-.sap-compare-ica,
-.sap-compare-other {
+.sap-compare-table .sap-compare-feature,
+.sap-compare-table .sap-compare-ica,
+.sap-compare-table .sap-compare-other {
     min-width: 0;
     display: flex;
     align-items: flex-start;
     padding: 22px 20px;
 }
 
-.sap-compare-feature {
+.sap-compare-table .sap-compare-feature {
     gap: 11px;
     background: #ffffff;
+    text-align: left;
 }
 
-.sap-compare-index {
+.sap-compare-table .sap-compare-index {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -31090,7 +31170,7 @@ ul.module-tab li:after {
     font-weight: 700;
 }
 
-.sap-compare-feature strong {
+.sap-compare-table .sap-compare-feature strong {
     color: #282442;
     font-size: 14px;
     line-height: 1.5;
@@ -31098,33 +31178,33 @@ ul.module-tab li:after {
     padding-top: 4px;
 }
 
-.sap-compare-ica {
+.sap-compare-table .sap-compare-ica {
     gap: 11px;
     background: #f7f6fc;
 }
 
-.sap-compare-other {
+.sap-compare-table .sap-compare-other {
     gap: 11px;
     background: #ffffff;
 }
 
-.sap-compare-ica p,
-.sap-compare-other p {
+.sap-compare-table .sap-compare-ica p,
+.sap-compare-table .sap-compare-other p {
     margin: 0;
     font-size: 13px;
     line-height: 1.65;
 }
 
-.sap-compare-ica p {
+.sap-compare-table .sap-compare-ica p {
     color: #383253;
     font-weight: 500;
 }
 
-.sap-compare-other p {
+.sap-compare-table .sap-compare-other p {
     color: #77738a;
 }
 
-.sap-compare-status {
+.sap-compare-table .sap-compare-status {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -31137,18 +31217,18 @@ ul.module-tab li:after {
     margin-top: 1px;
 }
 
-.sap-compare-yes {
+.sap-compare-table .sap-compare-yes {
     background: #393185;
     color: #ffffff;
 }
 
-.sap-compare-neutral {
+.sap-compare-table .sap-compare-neutral {
     background: #e9e7f0;
     color: #77738b;
     font-size: 15px;
 }
 
-.sap-compare-confirm {
+.sap-compare-table .sap-compare-confirm {
     display: inline-block;
     padding: 3px 7px;
     background: #fff0d8;
@@ -31158,7 +31238,8 @@ ul.module-tab li:after {
     font-weight: 700;
 }
 
-.sap-compare-last-row > div {
+.sap-compare-table .sap-compare-last-row > th,
+.sap-compare-table .sap-compare-last-row > td {
     padding-bottom: 24px;
 }
 
@@ -31173,29 +31254,29 @@ ul.module-tab li:after {
         font-size: 30px;
     }
 
-    .sap-compare-header,
-    .sap-compare-row {
+    .sap-compare-table .sap-compare-header,
+    .sap-compare-table .sap-compare-row {
         grid-template-columns: 22% 39% 39%;
     }
 
-    .sap-compare-feature,
-    .sap-compare-ica,
-    .sap-compare-other {
+    .sap-compare-table .sap-compare-feature,
+    .sap-compare-table .sap-compare-ica,
+    .sap-compare-table .sap-compare-other {
         padding: 18px 13px;
     }
 
-    .sap-compare-feature strong {
+    .sap-compare-table .sap-compare-feature strong {
         font-size: 13px;
     }
 
-    .sap-compare-ica p,
-    .sap-compare-other p {
+    .sap-compare-table .sap-compare-ica p,
+    .sap-compare-table .sap-compare-other p {
         font-size: 12px;
     }
 
-    .sap-compare-feature-heading,
-    .sap-compare-ica-heading,
-    .sap-compare-other-heading {
+    .sap-compare-table .sap-compare-feature-heading,
+    .sap-compare-table .sap-compare-ica-heading,
+    .sap-compare-table .sap-compare-other-heading {
         padding: 17px 13px;
         font-size: 14px;
     }
@@ -31227,7 +31308,11 @@ ul.module-tab li:after {
         overflow: visible;
     }
 
-    .sap-compare-header {
+    .sap-compare-table table {
+        display: block;
+    }
+
+    .sap-compare-table .sap-compare-header {
         grid-template-columns: 1fr 1fr;
         border-radius: 12px;
         overflow: hidden;
@@ -31235,37 +31320,37 @@ ul.module-tab li:after {
         margin-bottom: 17px;
     }
 
-    .sap-compare-feature-heading {
+    .sap-compare-table .sap-compare-feature-heading {
         display: none;
     }
 
-    .sap-compare-ica-heading,
-    .sap-compare-other-heading {
+    .sap-compare-table .sap-compare-ica-heading,
+    .sap-compare-table .sap-compare-other-heading {
         min-height: 75px;
         padding: 14px 12px;
         font-size: 13px;
         line-height: 1.4;
     }
 
-    .sap-compare-ica-heading {
+    .sap-compare-table .sap-compare-ica-heading {
         gap: 7px;
     }
 
-    .sap-compare-ica-heading small {
+    .sap-compare-table .sap-compare-ica-heading small {
         margin-left: 0;
         margin-top: 0;
         width: 100%;
         font-size: 10px;
     }
 
-    .sap-compare-heading-icon {
+    .sap-compare-table .sap-compare-heading-icon {
         width: 22px;
         height: 22px;
         flex-basis: 22px;
         font-size: 13px;
     }
 
-    .sap-compare-row {
+    .sap-compare-table .sap-compare-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
         border: 1px solid #e7e4f0;
@@ -31275,7 +31360,7 @@ ul.module-tab li:after {
         background: #ffffff;
     }
 
-    .sap-compare-feature {
+    .sap-compare-table .sap-compare-feature {
         grid-column: 1 / -1;
         padding: 13px 15px;
         align-items: center;
@@ -31283,33 +31368,33 @@ ul.module-tab li:after {
         border-bottom: 1px solid #eceaf3;
     }
 
-    .sap-compare-feature strong {
+    .sap-compare-table .sap-compare-feature strong {
         font-size: 14px;
         padding: 0;
     }
 
-    .sap-compare-index {
+    .sap-compare-table .sap-compare-index {
         width: 27px;
         height: 27px;
         flex-basis: 27px;
     }
 
-    .sap-compare-ica,
-    .sap-compare-other {
+    .sap-compare-table .sap-compare-ica,
+    .sap-compare-table .sap-compare-other {
         display: block;
         padding: 15px 12px;
     }
 
-    .sap-compare-ica {
+    .sap-compare-table .sap-compare-ica {
         background: #f3f1fb;
         border-right: 1px solid #e7e4f0;
     }
 
-    .sap-compare-other {
+    .sap-compare-table .sap-compare-other {
         background: #ffffff;
     }
 
-    .sap-compare-ica:before {
+    .sap-compare-table .sap-compare-ica:before {
         content: "ICA SAP FICO";
         display: block;
         color: #393185;
@@ -31319,7 +31404,7 @@ ul.module-tab li:after {
         margin-bottom: 9px;
     }
 
-    .sap-compare-other:before {
+    .sap-compare-table .sap-compare-other:before {
         content: "OTHER INSTITUTES";
         display: block;
         color: #77738b;
@@ -31329,19 +31414,19 @@ ul.module-tab li:after {
         margin-bottom: 9px;
     }
 
-    .sap-compare-status {
+    .sap-compare-table .sap-compare-status {
         margin-bottom: 8px;
         width: 20px;
         height: 20px;
     }
 
-    .sap-compare-ica p,
-    .sap-compare-other p {
+    .sap-compare-table .sap-compare-ica p,
+    .sap-compare-table .sap-compare-other p {
         font-size: 12px;
         line-height: 1.55;
     }
 
-    .sap-compare-last-row {
+    .sap-compare-table .sap-compare-last-row {
         margin-bottom: 0;
     }
 }
@@ -31353,18 +31438,344 @@ ul.module-tab li:after {
         font-size: 24px;
     }
 
-    .sap-compare-ica,
-    .sap-compare-other {
+    .sap-compare-table .sap-compare-ica,
+    .sap-compare-table .sap-compare-other {
         padding: 13px 9px;
     }
 
-    .sap-compare-ica p,
-    .sap-compare-other p {
+    .sap-compare-table .sap-compare-ica p,
+    .sap-compare-table .sap-compare-other p {
         font-size: 11px;
     }
 
-    .sap-compare-feature strong {
+    .sap-compare-table .sap-compare-feature strong {
         font-size: 13px;
+    }
+}
+
+/* Comparison table markup */
+
+.sap-compare-table table {
+    display: block;
+    width: 100%;
+}
+
+.sap-compare-table thead,
+.sap-compare-table tbody {
+    display: block;
+}
+
+.sap-compare-table thead tr,
+.sap-compare-table tbody tr {
+    display: grid;
+    grid-template-columns: 23% 38.5% 38.5%;
+    align-items: stretch;
+}
+
+.sap-compare-table thead tr {
+    background: #fff;
+}
+
+.sap-compare-table thead th {
+    min-height: 95px;
+    display: flex;
+    align-items: center;
+    padding: 20px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+}
+
+.sap-compare-table thead th:first-child {
+    color: #77738d;
+    background: #f8f7fb;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.sap-compare-table thead th:nth-child(2) {
+    position: relative;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #393185;
+    color: #fff;
+    font-size: 17px;
+}
+
+.sap-compare-table thead th:nth-child(2) > strong {
+    width: 27px;
+    height: 27px;
+    display: inline-flex;
+    flex: 0 0 27px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff;
+    color: #393185;
+    font-size: 16px;
+}
+
+.sap-compare-table thead th:nth-child(2) small {
+    display: block;
+    width: 100%;
+    margin: -25px 0 0 38px;
+    color: #d5d0ff;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.sap-compare-table thead th:nth-child(3) {
+    background: #f0eff6;
+    color: #39354f;
+}
+
+.sap-compare-table tbody tr {
+    border-top: 1px solid #eae8f1;
+}
+
+.sap-compare-table tbody th,
+.sap-compare-table tbody td {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    padding: 22px 20px;
+    text-align: left;
+}
+
+.sap-compare-table tbody th {
+    gap: 11px;
+    background: #fff;
+    font-weight: 400;
+}
+
+.sap-compare-table tbody th > strong:first-child {
+    width: 29px;
+    height: 29px;
+    display: inline-flex;
+    flex: 0 0 29px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    background: #eeedf8;
+    color: #393185;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sap-compare-table tbody th > strong:last-child {
+    padding-top: 4px;
+    color: #282442;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.sap-compare-table tbody td:nth-child(2) {
+    gap: 11px;
+    background: #f7f6fc;
+}
+
+.sap-compare-table tbody td:nth-child(3) {
+    gap: 11px;
+    background: #fff;
+}
+
+.sap-compare-table tbody td > strong {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    flex: 0 0 22px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sap-compare-table tbody td:nth-child(2) > strong {
+    background: #393185;
+    color: #fff;
+}
+
+.sap-compare-table tbody td:nth-child(3) > strong {
+    background: #e9e7f0;
+    color: #77738b;
+    font-size: 15px;
+}
+
+.sap-compare-table tbody td p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.sap-compare-table tbody td:nth-child(2) p {
+    color: #383253;
+    font-weight: 500;
+}
+
+.sap-compare-table tbody td:nth-child(3) p {
+    color: #77738a;
+}
+
+@media (max-width: 991px) {
+    .sap-compare-table thead tr,
+    .sap-compare-table tbody tr {
+        grid-template-columns: 22% 39% 39%;
+    }
+
+    .sap-compare-table thead th,
+    .sap-compare-table tbody th,
+    .sap-compare-table tbody td {
+        padding: 18px 13px;
+    }
+
+    .sap-compare-table thead th {
+        font-size: 14px;
+    }
+
+    .sap-compare-table tbody th > strong:last-child {
+        font-size: 13px;
+    }
+
+    .sap-compare-table tbody td p {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 767px) {
+    .sap-compare-table table,
+    .sap-compare-table thead,
+    .sap-compare-table tbody {
+        display: block;
+    }
+
+    .sap-compare-table thead tr {
+        grid-template-columns: 1fr 1fr;
+        margin-bottom: 17px;
+        overflow: hidden;
+        border: 1px solid #e7e4f0;
+        border-radius: 12px;
+    }
+
+    .sap-compare-table thead th:first-child {
+        display: none;
+    }
+
+    .sap-compare-table thead th:nth-child(2),
+    .sap-compare-table thead th:nth-child(3) {
+        min-height: 75px;
+        padding: 14px 12px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .sap-compare-table thead th:nth-child(2) {
+        gap: 7px;
+    }
+
+    .sap-compare-table thead th:nth-child(2) > strong {
+        width: 22px;
+        height: 22px;
+        flex-basis: 22px;
+        font-size: 13px;
+    }
+
+    .sap-compare-table thead th:nth-child(2) small {
+        width: 100%;
+        margin: 0;
+        font-size: 10px;
+    }
+
+    .sap-compare-table tbody tr {
+        grid-template-columns: 1fr 1fr;
+        margin-bottom: 13px;
+        overflow: hidden;
+        border: 1px solid #e7e4f0;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .sap-compare-table tbody th {
+        grid-column: 1 / -1;
+        align-items: center;
+        padding: 13px 15px;
+        border-bottom: 1px solid #eceaf3;
+    }
+
+    .sap-compare-table tbody th > strong:last-child {
+        padding: 0;
+        font-size: 14px;
+    }
+
+    .sap-compare-table tbody th > strong:first-child {
+        width: 27px;
+        height: 27px;
+        flex-basis: 27px;
+    }
+
+    .sap-compare-table tbody td {
+        display: block;
+        padding: 15px 12px;
+    }
+
+    .sap-compare-table tbody td:nth-child(2) {
+        border-right: 1px solid #e7e4f0;
+        background: #f3f1fb;
+    }
+
+    .sap-compare-table tbody td:nth-child(2):before,
+    .sap-compare-table tbody td:nth-child(3):before {
+        display: block;
+        margin-bottom: 9px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+    }
+
+    .sap-compare-table tbody td:nth-child(2):before {
+        content: "ICA SAP FICO";
+        color: #393185;
+    }
+
+    .sap-compare-table tbody td:nth-child(3):before {
+        content: "OTHER INSTITUTES";
+        color: #77738b;
+    }
+
+    .sap-compare-table tbody td > strong {
+        width: 20px;
+        height: 20px;
+        flex-basis: 20px;
+        margin-bottom: 8px;
+    }
+
+    .sap-compare-table tbody td p {
+        font-size: 12px;
+        line-height: 1.55;
+    }
+
+    .sap-compare-table tbody tr:last-child {
+        margin-bottom: 0;
+    }
+}
+
+@media (max-width: 380px) {
+    .sap-compare-table thead th:nth-child(2),
+    .sap-compare-table thead th:nth-child(3),
+    .sap-compare-table tbody th,
+    .sap-compare-table tbody td {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+
+    .sap-compare-table tbody th > strong:last-child {
+        font-size: 13px;
+    }
+
+    .sap-compare-table tbody td p {
+        font-size: 11px;
     }
 }
 
@@ -31399,7 +31810,7 @@ ul.module-tab li:after {
     min-width: 0;
 }
 
-.sap-fees-title {
+.sap-fees-section-heading h2 {
     margin: 0 0 16px;
     color: #25214f;
     font-size: 36px;
@@ -31408,7 +31819,7 @@ ul.module-tab li:after {
     letter-spacing: -0.8px;
 }
 
-.sap-fees-description {
+.sap-fees-section-heading p {
     max-width: 680px;
     margin: 0 0 30px;
     color: #5e5b73;
@@ -31424,12 +31835,16 @@ ul.module-tab li:after {
     line-height: 1.4;
 }
 
-.sap-fees-list {
+.sap-fees-list ul {
     display: grid;
     gap: 15px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.sap-fees-list-item {
+.sap-fees-list li {
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: 13px;
@@ -31440,23 +31855,21 @@ ul.module-tab li:after {
     transition: all 0.25s ease;
 }
 
-.sap-fees-list-item:hover {
+.sap-fees-list li:hover {
     background: #ffffff;
     border-color: #c9c4e5;
     transform: translateX(4px);
 }
 
-.sap-fees-list-item p {
+.sap-fees-list li p {
     margin: 0;
     color: #38354e;
     font-size: 15px;
     line-height: 1.6;
 }
 
-/* CHECK ICON */
-
-.sap-fees-check {
-    position: relative;
+.sap-fees-list li:before {
+    content: "";
     display: inline-flex;
     flex: 0 0 21px;
     width: 21px;
@@ -31468,11 +31881,13 @@ ul.module-tab li:after {
     border-radius: 50%;
 }
 
-.sap-fees-check:after {
+.sap-fees-list li:after {
     content: "";
+    position: absolute;
+    top: 19px;
+    left: 22px;
     width: 9px;
     height: 5px;
-    margin-top: -3px;
     border-left: 2px solid #393185;
     border-bottom: 2px solid #393185;
     transform: rotate(-45deg);
@@ -31597,7 +32012,7 @@ ul.module-tab li:after {
         gap: 30px;
     }
 
-    .sap-fees-title {
+    .sap-fees-section-heading h2 {
         font-size: 32px;
     }
 
@@ -31628,12 +32043,12 @@ ul.module-tab li:after {
         flex: 1 1 auto;
     }
 
-    .sap-fees-title {
+    .sap-fees-section-heading h2 {
         font-size: 29px;
         margin-bottom: 13px;
     }
 
-    .sap-fees-description {
+    .sap-fees-section-heading p {
         margin-bottom: 25px;
         font-size: 15px;
         line-height: 1.7;
@@ -31643,16 +32058,16 @@ ul.module-tab li:after {
         font-size: 18px;
     }
 
-    .sap-fees-list {
+    .sap-fees-list ul {
         gap: 10px;
     }
 
-    .sap-fees-list-item {
+    .sap-fees-list li {
         padding: 12px;
         gap: 11px;
     }
 
-    .sap-fees-list-item p {
+    .sap-fees-list li p {
         font-size: 14px;
     }
 
@@ -31671,7 +32086,7 @@ ul.module-tab li:after {
 /* SMALL MOBILE */
 
 @media (max-width: 380px) {
-    .sap-fees-title {
+    .sap-fees-section-heading h2 {
         font-size: 26px;
     }
 
@@ -31753,70 +32168,73 @@ ul.module-tab li:after {
 ========================================= */
 
 .sap-hover-timeline {
+    width: 100%;
+}
+
+.sap-hover-timeline > ul {
     display: flex;
     align-items: stretch;
     gap: 12px;
     width: 100%;
-    min-height: 410px;
+    min-height: 400px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-/* INDIVIDUAL BOX */
-
-.sap-hover-step {
+.sap-hover-timeline > ul > li {
     position: relative;
+    display: flex;
     flex: 0.65 1 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 12px;
+    height: 400px;
     min-width: 0;
-    min-height: 410px;
+    min-height: 400px;
     overflow: hidden;
+    padding: 36px 38px;
     border-radius: 18px;
     color: #ffffff;
     cursor: pointer;
     transition: flex 0.55s ease;
 }
 
-/* BOX BACKGROUNDS */
-
-.sap-hover-step:nth-child(1) {
+.sap-hover-timeline > ul > li:nth-child(1) {
     background: #1b1840;
 }
 
-.sap-hover-step:nth-child(2) {
+.sap-hover-timeline > ul > li:nth-child(2) {
     background: #393185;
 }
 
-.sap-hover-step:nth-child(3) {
+.sap-hover-timeline > ul > li:nth-child(3) {
     background: #433b92;
 }
 
-.sap-hover-step:nth-child(4) {
+.sap-hover-timeline > ul > li:nth-child(4) {
     background: #4c4499;
 }
 
-.sap-hover-step:nth-child(5) {
+.sap-hover-timeline > ul > li:nth-child(5) {
     background: #554da3;
 }
 
-.sap-hover-step:nth-child(6) {
+.sap-hover-timeline > ul > li:nth-child(6) {
     background: #6259ad;
 }
 
-/* EXPAND ONLY HOVERED BOX */
-
-.sap-hover-timeline:hover .sap-hover-step {
+.sap-hover-timeline:hover > ul > li {
     flex: 0.65 1 0;
 }
 
-.sap-hover-timeline .sap-hover-step:hover,
-.sap-hover-timeline .sap-hover-step:focus-within {
+.sap-hover-timeline > ul > li:hover,
+.sap-hover-timeline > ul > li:focus-within {
     flex: 5 1 0;
     outline: none;
 }
 
-/* =========================================
-   BACKGROUND NUMBER
-========================================= */
-
-.sap-hover-step-number {
+.sap-hover-timeline > ul > li > strong:first-of-type {
     position: absolute;
     top: 12px;
     right: 25px;
@@ -31825,71 +32243,72 @@ ul.module-tab li:after {
     font-weight: 800;
     line-height: 1;
     opacity: 0;
-    transition: opacity 0.35s ease;
     pointer-events: none;
+    transition: opacity 0.35s ease;
 }
 
-.sap-hover-step:hover .sap-hover-step-number,
-.sap-hover-step:focus-within .sap-hover-step-number {
+.sap-hover-timeline > ul > li:hover > strong:first-of-type,
+.sap-hover-timeline > ul > li:focus-within > strong:first-of-type {
     opacity: 1;
 }
 
-/* =========================================
-   EXPANDED CONTENT
-========================================= */
-
-.sap-hover-step-content {
+.sap-hover-timeline > ul > li > strong:last-of-type {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 36px 38px;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px 8px;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+    text-align: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.sap-hover-timeline > ul > li > h3,
+.sap-hover-timeline > ul > li > p {
+    position: relative;
     z-index: 2;
     opacity: 0;
     visibility: hidden;
     transform: translateY(15px);
-    transition:
-        opacity 0.3s ease,
-        transform 0.35s ease,
-        visibility 0.3s ease;
+    transition: opacity 0.3s ease, transform 0.35s ease, visibility 0.3s ease;
 }
 
-.sap-hover-step:hover .sap-hover-step-content,
-.sap-hover-step:focus-within .sap-hover-step-content {
+.sap-hover-timeline > ul > li:hover > h3,
+.sap-hover-timeline > ul > li:focus-within > h3,
+.sap-hover-timeline > ul > li:hover > p,
+.sap-hover-timeline > ul > li:focus-within > p {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
 }
 
-/* STEP LABEL */
-
-.sap-hover-step-label {
+.sap-hover-timeline > ul > li > p:first-of-type {
     color: #f2a41c;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 1.5px;
-    margin-bottom: 12px;
+    margin: 0;
 }
 
-/* STEP TITLE */
-
-.sap-hover-step-content h3 {
+.sap-hover-timeline > ul > li > h3 {
     max-width: 500px;
     color: #ffffff;
     font-size: 28px;
     font-weight: 750;
     line-height: 1.3;
-    margin: 0 0 23px;
+    margin: 0;
 }
 
-/* STEP DESCRIPTION */
-
-.sap-hover-points {
-    display: grid;
-    gap: 12px;
-}
-
-.sap-hover-points p {
+.sap-hover-timeline > ul > li > p:not(:first-of-type) {
     position: relative;
     padding-left: 28px;
     color: #e4e1f9;
@@ -31898,7 +32317,7 @@ ul.module-tab li:after {
     margin: 0;
 }
 
-.sap-hover-points p:before {
+.sap-hover-timeline > ul > li > p:not(:first-of-type):before {
     content: "";
     position: absolute;
     left: 3px;
@@ -31910,39 +32329,8 @@ ul.module-tab li:after {
     transform: rotate(-45deg);
 }
 
-/* =========================================
-   COLLAPSED HEADING
-========================================= */
-
-.sap-hover-collapsed {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 15px 8px;
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.25s ease, visibility 0.25s ease;
-}
-
-.sap-hover-vertical-title {
-    display: block;
-    margin: 0;
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 650;
-    letter-spacing: 0.2px;
-    text-align: center;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    white-space: nowrap;
-}
-
-/* HIDE HEADING ON EXPANDED BOX */
-
-.sap-hover-step:hover .sap-hover-collapsed,
-.sap-hover-step:focus-within .sap-hover-collapsed {
+.sap-hover-timeline > ul > li:hover > strong:last-of-type,
+.sap-hover-timeline > ul > li:focus-within > strong:last-of-type {
     opacity: 0;
     visibility: hidden;
 }
@@ -31957,19 +32345,20 @@ ul.module-tab li:after {
         max-width: 1250px;
     }
 
-    .sap-hover-timeline {
-        min-height: 430px;
+    .sap-hover-timeline > ul {
+        min-height: 400px;
     }
 
-    .sap-hover-step {
-        min-height: 430px;
+    .sap-hover-timeline > ul > li {
+        height: 400px;
+        min-height: 400px;
     }
 
-    .sap-hover-step-content {
+    .sap-hover-timeline > ul > li {
         padding: 40px;
     }
 
-    .sap-hover-step-content h3 {
+    .sap-hover-timeline > ul > li > h3 {
         font-size: 30px;
     }
 
@@ -31981,32 +32370,33 @@ ul.module-tab li:after {
 
 @media (max-width: 1199px) and (min-width: 992px) {
 
-    .sap-hover-timeline {
+    .sap-hover-timeline > ul {
         gap: 9px;
-        min-height: 390px;
+        min-height: 400px;
     }
 
-    .sap-hover-step {
-        min-height: 390px;
+    .sap-hover-timeline > ul > li {
+        height: 400px;
+        min-height: 400px;
     }
 
-    .sap-hover-step-content {
+    .sap-hover-timeline > ul > li {
         padding: 25px 22px;
     }
 
-    .sap-hover-step-content h3 {
+    .sap-hover-timeline > ul > li > h3 {
         font-size: 23px;
     }
 
-    .sap-hover-points p {
+    .sap-hover-timeline > ul > li > p:not(:first-of-type) {
         font-size: 13px;
     }
 
-    .sap-hover-step-number {
+    .sap-hover-timeline > ul > li > strong:first-of-type {
         font-size: 110px;
     }
 
-    .sap-hover-vertical-title {
+    .sap-hover-timeline > ul > li > strong:last-of-type {
         font-size: 14px;
     }
 
@@ -32026,45 +32416,41 @@ ul.module-tab li:after {
         font-size: 30px;
     }
 
-    .sap-hover-timeline {
+    .sap-hover-timeline > ul {
         gap: 8px;
-        min-height: 360px;
+        min-height: 400px;
     }
 
-    .sap-hover-step {
-        min-height: 360px;
+    .sap-hover-timeline > ul > li {
+        height: 400px;
+        min-height: 400px;
         border-radius: 13px;
     }
 
-    .sap-hover-timeline .sap-hover-step:hover,
-    .sap-hover-timeline .sap-hover-step:focus-within {
+    .sap-hover-timeline > ul > li:hover,
+    .sap-hover-timeline > ul > li:focus-within {
         flex: 5 1 0;
     }
 
-    .sap-hover-step-content {
+    .sap-hover-timeline > ul > li {
         padding: 22px 18px;
     }
 
-    .sap-hover-step-content h3 {
+    .sap-hover-timeline > ul > li > h3 {
         font-size: 21px;
-        margin-bottom: 16px;
     }
 
-    .sap-hover-points {
-        gap: 9px;
-    }
-
-    .sap-hover-points p {
+    .sap-hover-timeline > ul > li > p:not(:first-of-type) {
         font-size: 12px;
         padding-left: 20px;
     }
 
-    .sap-hover-step-number {
+    .sap-hover-timeline > ul > li > strong:first-of-type {
         font-size: 95px;
         right: 12px;
     }
 
-    .sap-hover-vertical-title {
+    .sap-hover-timeline > ul > li > strong:last-of-type {
         font-size: 13px;
     }
 
@@ -32099,37 +32485,35 @@ ul.module-tab li:after {
 
     /* VERTICAL ACCORDION */
 
-    .sap-hover-timeline {
+    .sap-hover-timeline > ul {
         display: flex;
         flex-direction: column;
         gap: 10px;
         min-height: auto;
     }
 
-    .sap-hover-step,
-    .sap-hover-timeline:hover .sap-hover-step,
-    .sap-hover-timeline .sap-hover-step:hover,
-    .sap-hover-timeline .sap-hover-step:focus-within {
+    .sap-hover-timeline > ul > li,
+    .sap-hover-timeline:hover > ul > li,
+    .sap-hover-timeline > ul > li:hover,
+    .sap-hover-timeline > ul > li:focus-within {
         flex: none;
         width: 100%;
         min-width: 0;
         min-height: 64px;
         height: auto;
         border-radius: 12px;
+        padding: 0;
+        gap: 0;
         transition: min-height 0.35s ease;
     }
 
-    /* CLOSED HEADING */
-
-    .sap-hover-collapsed {
-        position: relative;
-        inset: auto;
+    .sap-hover-timeline > ul > li > strong:last-of-type {
+        position: absolute;
+        inset: 0;
+        display: flex;
         min-height: 64px;
         padding: 14px 18px;
         justify-content: flex-start;
-    }
-
-    .sap-hover-vertical-title {
         writing-mode: horizontal-tb;
         transform: none;
         text-align: left;
@@ -32137,51 +32521,53 @@ ul.module-tab li:after {
         white-space: normal;
     }
 
-    /* HIDDEN CONTENT */
-
-    .sap-hover-step-content {
-        position: relative;
+    .sap-hover-timeline > ul > li > h3,
+    .sap-hover-timeline > ul > li > p {
         display: none;
-        padding: 25px 21px;
+        padding: 0 21px;
         opacity: 0;
         visibility: hidden;
         transform: none;
     }
 
-    /* OPEN ON HOVER OR KEYBOARD FOCUS */
-
-    .sap-hover-step:hover,
-    .sap-hover-step:focus-within {
+    .sap-hover-timeline > ul > li:hover,
+    .sap-hover-timeline > ul > li:focus-within {
         min-height: 220px;
     }
 
-    .sap-hover-step:hover .sap-hover-step-content,
-    .sap-hover-step:focus-within .sap-hover-step-content {
+    .sap-hover-timeline > ul > li:hover > h3,
+    .sap-hover-timeline > ul > li:focus-within > h3,
+    .sap-hover-timeline > ul > li:hover > p,
+    .sap-hover-timeline > ul > li:focus-within > p {
         display: block;
         opacity: 1;
         visibility: visible;
         transform: none;
     }
 
-    .sap-hover-step:hover .sap-hover-collapsed,
-    .sap-hover-step:focus-within .sap-hover-collapsed {
-        display: none;
+    .sap-hover-timeline > ul > li:hover > strong:last-of-type,
+    .sap-hover-timeline > ul > li:focus-within > strong:last-of-type {
+        opacity: 0;
+        visibility: hidden;
     }
 
-    .sap-hover-step-content h3 {
+    .sap-hover-timeline > ul > li > h3 {
         font-size: 22px;
-        margin-bottom: 18px;
+        margin: 0 0 18px;
     }
 
-    .sap-hover-points {
-        gap: 10px;
+    .sap-hover-timeline > ul > li > p:first-of-type {
+        padding-top: 25px;
+        margin: 0 0 12px;
     }
 
-    .sap-hover-points p {
+    .sap-hover-timeline > ul > li > p:not(:first-of-type) {
         font-size: 14px;
+        padding-left: 28px;
+        margin: 0 0 10px;
     }
 
-    .sap-hover-step-number {
+    .sap-hover-timeline > ul > li > strong:first-of-type {
         top: 5px;
         right: 16px;
         font-size: 90px;
@@ -32203,15 +32589,11 @@ ul.module-tab li:after {
         font-size: 24px;
     }
 
-    .sap-hover-step-content {
-        padding: 22px 17px;
-    }
-
-    .sap-hover-step-content h3 {
+    .sap-hover-timeline > ul > li > h3 {
         font-size: 20px;
     }
 
-    .sap-hover-points p {
+    .sap-hover-timeline > ul > li > p:not(:first-of-type) {
         font-size: 13px;
         line-height: 1.6;
     }
@@ -32228,15 +32610,22 @@ ul.module-tab li:after {
         font-size: 22px;
     }
 
-    .sap-hover-step-content {
-        padding: 20px 15px;
+    .sap-hover-timeline > ul > li > h3 {
+        padding-left: 15px;
+        padding-right: 15px;
     }
 
-    .sap-hover-step-content h3 {
-        font-size: 19px;
+    .sap-hover-timeline > ul > li > p:first-of-type {
+        padding-left: 15px;
+        padding-right: 15px;
     }
 
-    .sap-hover-vertical-title {
+    .sap-hover-timeline > ul > li > p:not(:first-of-type) {
+        padding-left: 28px;
+        padding-right: 15px;
+    }
+
+    .sap-hover-timeline > ul > li > strong:last-of-type {
         font-size: 14px;
     }
 
@@ -32246,10 +32635,10 @@ ul.module-tab li:after {
 
 @media (prefers-reduced-motion: reduce) {
 
-    .sap-hover-step,
-    .sap-hover-step-content,
-    .sap-hover-collapsed,
-    .sap-hover-step-number {
+    .sap-hover-timeline > ul > li,
+    .sap-hover-timeline > ul > li > h3,
+    .sap-hover-timeline > ul > li > p,
+    .sap-hover-timeline > ul > li > strong {
         transition: none;
     }
 
@@ -32868,9 +33257,10 @@ ul.module-tab li:after {
 
 .sap-fico-skills-list-wrapper ul li {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: 19px;
+    display: grid;
+    grid-template-columns: 43px minmax(0, 1fr);
+    column-gap: 19px;
+    row-gap: 5px;
     padding: 17px 18px;
     margin-bottom: 12px;
     background: #ffffff;
@@ -32891,10 +33281,12 @@ ul.module-tab li:after {
 
 /* NUMBER */
 
-.sap-fico-skills-list-number {
+.sap-fico-skills-list-wrapper ul li > strong {
     position: relative;
     z-index: 1;
-    flex-shrink: 0;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
     width: 43px;
     height: 43px;
     display: flex;
@@ -32909,54 +33301,27 @@ ul.module-tab li:after {
     transition: all 0.3s ease;
 }
 
-.sap-fico-skills-list-wrapper ul li:hover .sap-fico-skills-list-number {
+.sap-fico-skills-list-wrapper ul li:hover > strong {
     background: #3e4095;
     border-color: #3e4095;
     color: #ffffff;
 }
 
-/* CONTENT */
-
-.sap-fico-skills-list-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.sap-fico-skills-list-content h3 {
+.sap-fico-skills-list-wrapper ul li > h3 {
+    grid-column: 2;
+    margin: 0;
     color: #20264b;
     font-size: 16px;
     font-weight: 750;
     line-height: 1.4;
-    margin: 0 0 5px;
 }
 
-.sap-fico-skills-list-content p {
+.sap-fico-skills-list-wrapper ul li > p {
+    grid-column: 2;
     color: #777d91;
     font-size: 13px;
     line-height: 1.65;
     margin: 0;
-}
-
-/* ARROW ICON */
-
-.sap-fico-skills-list-icon {
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f2f2fc;
-    border-radius: 50%;
-    color: #3e4095;
-    font-size: 18px;
-    transition: all 0.3s ease;
-}
-
-.sap-fico-skills-list-wrapper ul li:hover .sap-fico-skills-list-icon {
-    background: #3e4095;
-    color: #ffffff;
-    transform: rotate(45deg);
 }
 
 /* ===================================
@@ -33029,30 +33394,25 @@ ul.module-tab li:after {
     }
 
     .sap-fico-skills-list-wrapper ul li {
-        gap: 12px;
+        grid-template-columns: 36px minmax(0, 1fr);
+        column-gap: 12px;
         padding: 15px 11px;
         margin-bottom: 10px;
     }
 
-    .sap-fico-skills-list-number {
+    .sap-fico-skills-list-wrapper ul li > strong {
         width: 36px;
         height: 36px;
         font-size: 12px;
     }
 
-    .sap-fico-skills-list-content h3 {
+    .sap-fico-skills-list-wrapper ul li > h3 {
         font-size: 14px;
     }
 
-    .sap-fico-skills-list-content p {
+    .sap-fico-skills-list-wrapper ul li > p {
         font-size: 12px;
         line-height: 1.6;
-    }
-
-    .sap-fico-skills-list-icon {
-        width: 27px;
-        height: 27px;
-        font-size: 16px;
     }
 
 }
@@ -33244,12 +33604,12 @@ ul.module-tab li:after {
 
             .company-logo-column:nth-child(1) .company-logo-track,
             .company-logo-column:nth-child(3) .company-logo-track {
-                animation-duration: 5s;
+                animation-duration: 150s;
             }
 
             .company-logo-column:nth-child(2) .company-logo-track,
             .company-logo-column:nth-child(4) .company-logo-track {
-                animation-duration: 5s;
+                animation-duration: 150s;
             }
 
         }
@@ -36848,3 +37208,373 @@ ul.module-tab li:after {
 
 
 
+/* =====================================
+   ICA NEW PLACEMENT TIMELINE
+===================================== */
+
+.ica-new-placement-timeline {
+    position: relative;
+    padding: 90px 0 100px;
+    background: #f7f8fc;
+    overflow: hidden;
+}
+
+.ica-new-placement-timeline:before {
+    content: "";
+    position: absolute;
+    width: 450px;
+    height: 450px;
+    border: 1px solid rgba(62,64,149,.07);
+    border-radius: 50%;
+    top: -200px;
+    right: -180px;
+    pointer-events: none;
+}
+
+.ica-new-placement-timeline .ica-new-placement-container {
+    max-width: 1200px;
+    width: 100%;
+    margin: auto;
+    padding: 0 15px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Heading */
+
+.ica-new-placement-timeline .ica-new-placement-heading {
+    max-width: 800px;
+    margin: 0 auto 75px;
+    text-align: center;
+}
+
+.ica-new-placement-timeline .ica-new-placement-subtitle {
+    display: inline-block;
+    color: #3e4095;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    margin-bottom: 17px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-heading h2 {
+    color: #191b35;
+    font-size: 38px;
+    line-height: 1.3;
+    font-weight: 800;
+    margin: 0 0 18px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-heading h2 span {
+    color: #3e4095;
+}
+
+.ica-new-placement-timeline .ica-new-placement-heading p {
+    color: #6b6d7d;
+    font-size: 16px;
+    line-height: 1.8;
+    max-width: 700px;
+    margin: auto;
+}
+
+/* Timeline */
+
+.ica-new-placement-timeline .ica-new-placement-list {
+    position: relative;
+}
+
+.ica-new-placement-timeline .ica-new-placement-list:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: #d9daeb;
+    transform: translateX(-50%);
+}
+
+/* Timeline Item */
+
+.ica-new-placement-timeline .ica-new-placement-item {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 75px;
+    align-items: center;
+    position: relative;
+    margin-bottom: 85px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-item:last-child {
+    margin-bottom: 0;
+}
+
+/* Reverse Layout */
+
+.ica-new-placement-timeline .ica-new-placement-item.ica-new-placement-reverse
+.ica-new-placement-content {
+    order: 2;
+}
+
+.ica-new-placement-timeline .ica-new-placement-item.ica-new-placement-reverse
+.ica-new-placement-image {
+    order: 1;
+}
+
+/* Content */
+
+.ica-new-placement-timeline .ica-new-placement-content {
+    position: relative;
+    padding: 15px 10px 15px 35px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-number {
+    font-size: 66px;
+    font-weight: 900;
+    line-height: 1;
+    color: rgba(62,64,149,.09);
+    margin-bottom: 12px;
+    letter-spacing: -3px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #3e4095;
+    margin-bottom: 12px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-content h3 {
+    color: #222443;
+    font-size: 27px;
+    font-weight: 800;
+    margin: 0 0 15px;
+    line-height: 1.3;
+}
+
+.ica-new-placement-timeline .ica-new-placement-content p {
+    font-size: 15px;
+    color: #707185;
+    line-height: 1.85;
+    margin-bottom: 20px;
+}
+
+/* Feature List */
+
+.ica-new-placement-timeline .ica-new-placement-content ul {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 13px 15px;
+}
+
+.ica-new-placement-timeline .ica-new-placement-content ul li {
+    position: relative;
+    padding-left: 25px;
+    color: #34364e;
+    font-size: 13px;
+    line-height: 1.6;
+    font-weight: 600;
+}
+
+.ica-new-placement-timeline .ica-new-placement-content ul li:before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #e9e9f7;
+    color: #3e4095;
+    font-size: 11px;
+    font-weight: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Images */
+
+.ica-new-placement-timeline .ica-new-placement-image {
+    position: relative;
+    height: 370px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #e8e8f2;
+}
+
+.ica-new-placement-timeline .ica-new-placement-image:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(62,64,149,.15);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.ica-new-placement-timeline .ica-new-placement-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .6s ease;
+}
+
+.ica-new-placement-timeline .ica-new-placement-item:hover
+.ica-new-placement-image img {
+    transform: scale(1.05);
+}
+
+/* Image Caption */
+
+.ica-new-placement-timeline .ica-new-placement-caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 25px 22px 18px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: linear-gradient(transparent,rgba(16,17,49,.75));
+    z-index: 2;
+}
+
+/* Tablet */
+
+@media (max-width: 991px) {
+
+    .ica-new-placement-timeline {
+        padding: 70px 0;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-heading h2 {
+        font-size: 32px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-item {
+        gap: 35px;
+        margin-bottom: 65px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content {
+        padding: 10px 0;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content h3 {
+        font-size: 23px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-number {
+        font-size: 55px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-image {
+        height: 320px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content ul {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 767px) {
+
+    .ica-new-placement-timeline {
+        padding: 55px 0 65px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-heading {
+        margin-bottom: 45px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-heading h2 {
+        font-size: 27px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-heading p {
+        font-size: 14px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-list:before {
+        left: 10px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-item {
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+        align-items: stretch;
+        padding-left: 30px;
+        margin-bottom: 55px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-item.ica-new-placement-reverse
+    .ica-new-placement-content,
+    .ica-new-placement-timeline .ica-new-placement-item.ica-new-placement-reverse
+    .ica-new-placement-image {
+        order: unset;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content {
+        padding: 0;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-number {
+        font-size: 48px;
+        margin-bottom: 8px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content h3 {
+        font-size: 23px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content p {
+        font-size: 14px;
+        line-height: 1.75;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content ul {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 8px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content ul li {
+        font-size: 12px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-image {
+        height: 260px;
+        width: 100%;
+    }
+}
+
+/* Small Mobile */
+
+@media (max-width: 480px) {
+
+    .ica-new-placement-timeline .ica-new-placement-heading h2 {
+        font-size: 24px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content h3 {
+        font-size: 21px;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-content ul {
+        grid-template-columns: 1fr;
+    }
+
+    .ica-new-placement-timeline .ica-new-placement-image {
+        height: 220px;
+    }
+}
