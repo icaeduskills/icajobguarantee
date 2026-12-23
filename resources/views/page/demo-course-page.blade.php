@@ -49,7 +49,7 @@
                             </div> -->
 
                             <div class="col-lg-8">
-                                <h4 class="text-white">Our Certification Partners</h4>
+                                <h4 class="text-white position-relative z-4">Our Certification Partners</h4>
                                 <div class="row">
                                     <div class="col-lg-6 col-6 mb-2">
                                         <div class="partner-logo me-0">
