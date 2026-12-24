@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Administrator;
 use App\Http\Controllers\Controller;
 use App\Models\Post;
 use App\Models\PostScheduler;
+use App\Services\AiWebSearchService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -785,6 +786,22 @@ class PostSchedulerController extends Controller
 
             $availablePlatforms = $this->getAvailablePlatformOptions();
             $availableCategories = $this->getAvailableCategoriesForPlatform($filters['platform']);
+            $selectedPlatformAccount = $accountConfigs[$filters['platform']] ?? ['is_connected' => false, 'account_name' => ''];
+
+            // Safe connection status map (no tokens/secrets) for dynamic client-side status updates on #fetch_platform
+            $fetchPlatformStatusMap = [];
+            foreach ($availablePlatforms as $pKey => $pLabel) {
+                $cfg = $accountConfigs[$pKey] ?? null;
+                $fetchPlatformStatusMap[$pKey] = [
+                    'name'         => $pLabel,
+                    'connected'    => (bool) ($cfg['is_connected'] ?? false),
+                    'account_name' => (string) ($cfg['account_name'] ?? ''),
+                ];
+            }
+
+            $aiProviders = $this->getConnectedAiProvidersForScheduler();
+            $hasConnectedAi = collect($aiProviders)->contains(fn ($p) => !empty($p['connected']));
+            $aiTopPostsResult = session('ai_top_posts_result');
 
             return view('administrator.post-schedulers.analysis', compact(
                 'filters',
@@ -796,11 +813,508 @@ class PostSchedulerController extends Controller
                 'topPosts',
                 'postsPaginated',
                 'availablePlatforms',
-                'availableCategories'
+                'availableCategories',
+                'selectedPlatformAccount',
+                'fetchPlatformStatusMap',
+                'aiProviders',
+                'hasConnectedAi',
+                'aiTopPostsResult'
             ));
         } catch (\Exception $e) {
             return redirect()->back()->withErrors(['error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Display AI-powered Competitor Analysis & platform post suggestion tool.
+     */
+    public function competitorAnalysis(Request $request)
+    {
+        try {
+            $platforms = $this->getCompetitorPlatformOptions();
+            $aiProviders = $this->getConnectedAiProvidersForScheduler();
+            $hasConnectedAi = collect($aiProviders)->contains(fn ($p) => !empty($p['connected']));
+            $latestAnalysis = $this->getJsonSetting('post_scheduler_competitor_latest', []);
+            $recentAnalyses = $this->getJsonSetting('post_scheduler_competitor_history', []);
+
+            $selectedPlatform = strtolower(trim((string) $request->query('platform', $latestAnalysis['platform'] ?? 'instagram')));
+            if (!array_key_exists($selectedPlatform, $platforms)) {
+                $selectedPlatform = 'instagram';
+            }
+
+            $postCountOptions = [5, 7, 10, 15, 20, 25, 30];
+            $selectedPostCount = (int) old('post_count', $latestAnalysis['requested_post_count'] ?? 10);
+            if (!in_array($selectedPostCount, $postCountOptions, true)) {
+                $selectedPostCount = 10;
+            }
+
+            return view('administrator.post-schedulers.competitor-analysis', compact(
+                'platforms',
+                'aiProviders',
+                'hasConnectedAi',
+                'latestAnalysis',
+                'recentAnalyses',
+                'selectedPlatform',
+                'postCountOptions',
+                'selectedPostCount'
+            ));
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Run connected AI models to generate ICA Edu Skills competitor benchmark & high-converting post table.
+     */
+    public function runCompetitorAnalysis(Request $request)
+    {
+        $platforms = $this->getCompetitorPlatformOptions();
+        $validated = $request->validate([
+            'platform'         => 'required|string|max:50',
+            'competitor_input' => 'nullable|string|max:15000',
+            'ai_provider'      => 'nullable|in:auto,gemini,claude,openai',
+            'post_count'       => 'nullable|integer|min:1|max:30',
+            'web_search'       => 'nullable',
+        ]);
+
+        $postCount = (int) ($validated['post_count'] ?? 10);
+        if ($postCount < 1 || $postCount > 30) {
+            $postCount = 10;
+        }
+
+        $webSearchEnabled = $request->has('web_search')
+            ? $request->boolean('web_search')
+            : true;
+
+        $platform = strtolower(trim($validated['platform']));
+        if (!array_key_exists($platform, $platforms)) {
+            $msg = 'Please select a valid social media platform.';
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : redirect()->back()->withInput()->withErrors(['error' => $msg]);
+        }
+
+        $aiProviders = $this->getConnectedAiProvidersForScheduler();
+        $connectedList = array_filter($aiProviders, fn ($p) => !empty($p['connected']));
+        if (empty($connectedList)) {
+            $msg = 'No AI model is connected. Please connect Gemini, Claude, or OpenAI under Settings > AI Settings.';
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : redirect()->back()->withInput()->withErrors(['error' => $msg]);
+        }
+
+        $competitorNotes = trim((string) ($validated['competitor_input'] ?? ''));
+        $preferredAi = $validated['ai_provider'] ?? 'auto';
+        $platformMeta = $platforms[$platform];
+
+        $recentTopicsQuery = PostScheduler::query()->select(['topic', 'category', 'status']);
+        $this->applySchedulerPlatformScope($recentTopicsQuery, $platform);
+        $recentTopics = $recentTopicsQuery->orderByDesc('id')->limit(6)->pluck('topic')->filter()->values()->all();
+
+        $webService = new AiWebSearchService();
+        $prefetchedSources = [];
+        $liveWebContext = '';
+        if ($webSearchEnabled) {
+            $newsTopic = $competitorNotes !== '' ? '' : 'accounting Tally GST vocational skill training marketing India';
+            $gathered = $webService->gatherLiveWebContext($competitorNotes, $newsTopic, true);
+            $liveWebContext = $gathered['context'];
+            $prefetchedSources = $gathered['sources'];
+        }
+
+        $prompt = $this->buildCompetitorAnalysisPrompt($platform, $platformMeta, $competitorNotes, $recentTopics, $liveWebContext, $postCount);
+
+        try {
+            $maxTokens = $postCount > 10 ? 8192 : 4096;
+            $aiResult = $this->dispatchCompetitorAiCompletion($webService, $preferredAi, $aiProviders, $prompt, $webSearchEnabled, $maxTokens);
+            $parsed = $this->parseCompetitorAiJson($aiResult['text'], $platformMeta['name'], $platform, $postCount);
+            $mergedSources = $webService->dedupeSources($aiResult['sources'] ?? [], $prefetchedSources);
+
+            $resultPayload = [
+                'id'                   => (string) Str::uuid(),
+                'platform'             => $platform,
+                'platform_name'        => $platformMeta['name'],
+                'platform_short'       => $platformMeta['short'],
+                'scheduler_type'       => $platformMeta['scheduler_type'],
+                'provider'             => $aiResult['provider'],
+                'provider_name'        => $aiResult['provider_name'],
+                'model'                => $aiResult['model'],
+                'requested_post_count' => $postCount,
+                'web_search'           => $webSearchEnabled,
+                'sources'              => $mergedSources,
+                'competitor_input'     => $competitorNotes,
+                'strategy_summary'     => $parsed['strategy_summary'],
+                'posts'                => $parsed['posts'],
+                'generated_at'         => now()->toDateTimeString(),
+            ];
+
+            $this->saveJsonSetting('post_scheduler_competitor_latest', $resultPayload);
+
+            $history = $this->getJsonSetting('post_scheduler_competitor_history', []);
+            array_unshift($history, [
+                'id'               => $resultPayload['id'],
+                'platform'         => $platform,
+                'platform_name'    => $platformMeta['name'],
+                'provider_name'    => $aiResult['provider_name'],
+                'model'            => $aiResult['model'],
+                'post_count'       => count($parsed['posts']),
+                'competitor_input' => Str::limit($competitorNotes, 120),
+                'generated_at'     => $resultPayload['generated_at'],
+            ]);
+            $this->saveJsonSetting('post_scheduler_competitor_history', array_slice($history, 0, 5));
+
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'result' => $resultPayload]);
+            }
+
+            return redirect()->route('admin-post-scheduler-competitor-analysis', ['platform' => $platform])
+                ->with('message', "Competitor analysis generated for {$platformMeta['name']} via {$aiResult['provider_name']} ({$aiResult['model']}).");
+        } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+            }
+            return redirect()->back()->withInput()->withErrors(['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Platform choices for Competitor Analysis (Instagram first).
+     */
+    protected function getCompetitorPlatformOptions(): array
+    {
+        $legacyTypeMap = [
+            'linkedin' => 'Linkedin',
+            'gmb'      => 'Google Business',
+        ];
+
+        $orderedKeys = ['instagram', 'facebook', 'linkedin', 'youtube', 'twitter', 'pinterest', 'gmb'];
+        $options = [];
+        foreach ($orderedKeys as $key) {
+            if (!isset(self::SOCIAL_PLATFORMS[$key])) {
+                continue;
+            }
+            $meta = self::SOCIAL_PLATFORMS[$key];
+            $options[$key] = array_merge($meta, [
+                'key'            => $key,
+                'scheduler_type' => $legacyTypeMap[$key] ?? $meta['short'],
+            ]);
+        }
+
+        return $options;
+    }
+
+    /**
+     * Inspect connected Generative AI providers configured in Settings > AI Settings.
+     */
+    protected function getConnectedAiProvidersForScheduler(): array
+    {
+        $keys = [
+            'ai_default_provider',
+            'gemini_api_key',
+            'gemini_model',
+            'claude_api_key',
+            'claude_model',
+            'openai_api_key',
+            'openai_model',
+            'openai_organization_id',
+        ];
+        $raw = DB::table('settings')->whereIn('key', $keys)->orderBy('id')->pluck('value', 'key')->toArray();
+
+        $catalog = [
+            'gemini' => ['name' => 'Google Gemini', 'default_model' => 'gemini-2.5-flash'],
+            'claude' => ['name' => 'Anthropic Claude', 'default_model' => 'claude-sonnet-4-6'],
+            'openai' => ['name' => 'OpenAI', 'default_model' => 'gpt-4.1-mini'],
+        ];
+
+        $defaultChoice = trim((string) ($raw['ai_default_provider'] ?? 'gemini'));
+        $providers = [];
+
+        foreach ($catalog as $key => $info) {
+            $apiKey = trim((string) ($raw["{$key}_api_key"] ?? ''));
+            $model = trim((string) ($raw["{$key}_model"] ?? $info['default_model']));
+            if ($model === '') {
+                $model = $info['default_model'];
+            }
+            $providers[$key] = [
+                'key'             => $key,
+                'name'            => $info['name'],
+                'connected'       => $apiKey !== '',
+                'api_key'         => $apiKey,
+                'model'           => $model,
+                'organization_id' => $key === 'openai' ? trim((string) ($raw['openai_organization_id'] ?? '')) : '',
+                'is_default'      => $defaultChoice === $key,
+            ];
+        }
+
+        return $providers;
+    }
+
+    /**
+     * Build domain-specific ICA Edu Skills competitor benchmark & post recommendation prompt.
+     */
+    protected function buildCompetitorAnalysisPrompt(
+        string $platform,
+        array $platformMeta,
+        string $competitorNotes,
+        array $recentTopics,
+        string $liveWebContext = '',
+        int $postCount = 10
+    ): string {
+        $existingContext = !empty($recentTopics)
+            ? implode('; ', $recentTopics)
+            : 'None yet';
+
+        $notesSection = $competitorNotes !== ''
+            ? $competitorNotes
+            : 'No specific competitor URLs/handles provided — analyze top Indian vocational accounting, finance, Tally/GST/SAP, and career-training competitors active on ' . $platformMeta['name'] . '.';
+
+        $detectedUrls = [];
+        if ($competitorNotes !== '' && preg_match_all('#https?://[^\s<>"\')]+#i', $competitorNotes, $urlMatches)) {
+            $detectedUrls = array_values(array_unique($urlMatches[0]));
+        }
+        $urlsSection = !empty($detectedUrls)
+            ? implode("\n", $detectedUrls)
+            : 'None explicitly pasted.';
+
+        $liveContextSection = $liveWebContext !== ''
+            ? "\n\nLIVE WEB & GLOBAL NEWS GROUNDING CONTEXT:\n{$liveWebContext}"
+            : '';
+
+        $platformUrlGuide = match ($platform) {
+            'instagram' => ['domain' => 'instagram.com', 'example' => 'https://www.instagram.com/reel/... or https://www.instagram.com/p/...'],
+            'facebook'  => ['domain' => 'facebook.com', 'example' => 'https://www.facebook.com/<page>/posts/... or https://www.facebook.com/reel/...'],
+            'linkedin'  => ['domain' => 'linkedin.com', 'example' => 'https://www.linkedin.com/posts/... or https://www.linkedin.com/pulse/...'],
+            'youtube'   => ['domain' => 'youtube.com', 'example' => 'https://www.youtube.com/watch?v=... or https://www.youtube.com/shorts/...'],
+            'twitter'   => ['domain' => 'x.com / twitter.com', 'example' => 'https://x.com/<handle>/status/...'],
+            'pinterest' => ['domain' => 'pinterest.com', 'example' => 'https://www.pinterest.com/pin/...'],
+            'gmb'       => ['domain' => 'google.com/maps', 'example' => 'https://www.google.com/maps/place/...'],
+            default     => ['domain' => $platformMeta['name'], 'example' => 'https://...'],
+        };
+
+        return <<<PROMPT
+You are a senior social media strategist and competitive intelligence analyst specializing in Indian vocational accounting, finance, and career education.
+
+BUSINESS MODEL CONTEXT — ICA EDU SKILLS (icajobguarantee.com):
+- Core Offering: Job-guarantee career courses in Accounts, Finance, Taxation, Tally Prime, GST, SAP FICO, Business Accounting & Taxation (BAT), Banking & Finance, and Advanced Excel.
+- Target Audience: B.Com / M.Com / BBA graduates, 12th-pass job seekers, commerce college students, career switchers, and prospective franchise center partners across India (Tier 1, 2, 3 cities).
+- Key Differentiators: 100% Job Guarantee, practical computer-lab + simulation training, Pan-India placement network & campus drives, NSDC/industry certification, 100+ centers nationwide.
+- Primary Business Goals on {$platformMeta['name']}: Maximize organic REACH, build meaningful ENGAGEMENT (saves, shares, comments, DMs), and drive measurable LEADS (demo class bookings, brochure downloads, admission inquiries, walk-in center visits, and franchise inquiries).
+
+TARGET SOCIAL MEDIA PLATFORM & URL FORMAT:
+- Platform: {$platformMeta['name']} ({$platformMeta['short']})
+- Platform Capabilities: {$platformMeta['description']}
+- Target Domain / Post URL Format: {$platformUrlGuide['domain']} ({$platformUrlGuide['example']})
+
+RECENTLY SCHEDULED TOPICS ON THIS PLATFORM (avoid repeating verbatim):
+{$existingContext}
+
+PASTED COMPETITOR URLS FROM ADMIN (inspect & prioritize in external_post_url where relevant):
+{$urlsSection}
+
+ADMIN COMPETITOR INPUT / HANDLES / CAMPAIGN BRIEF:
+{$notesSection}{$liveContextSection}
+
+MANDATORY RESEARCH & LINK RULES:
+1. Actively search live web results (e.g., site:{$platformUrlGuide['domain']}) for SPECIFIC, REAL high-performing competitor posts, reels, videos, or campaigns from Indian career-education / accounting / Tally / GST / finance / skilling competitors (such as Henry Harvin, Tally Education, EduBridge, IACM, Laqshya, NIIT, upGrad, Coursera career pages, or exact handles/brands mentioned above by admin).
+2. For each row, ground `competitor_benchmark` in a concrete observed competitor post (brand/handle, post hook/headline, and why it achieved high reach, views, likes, comments, saves, or leads).
+3. For `external_post_url`, supply the EXACT verified direct post link ({$platformUrlGuide['example']}) found in your live web search tool results, fetched sources, or PASTED COMPETITOR URLS (or the verified competitor channel/page URL only if search returned the profile without a permalink).
+4. STRICT ACCURACY: Never invent, guess, alter, or synthesize fake URLs, fake post IDs, or fake timestamps. Only leave `external_post_url` as "" when no verified matching URL appeared in your search/fetched context.
+
+TASK:
+Using live web/news search when enabled, identify real high-performing competitor posts and exact verified links on {$platformMeta['name']}, and generate a prioritized list of {$postCount} concrete social media posts that ICA Edu Skills should create next to outperform those competitors on Reach, Engagement, and Leads.
+
+Return ONLY valid JSON matching this exact structure (no markdown code fences or commentary outside JSON):
+{
+  "strategy_summary": "2-3 concise sentences summarizing specific competitor posts/creators outperforming on {$platformMeta['name']}, what hooks/formats drive their engagement, and how ICA Edu Skills should win higher reach, engagement, and leads.",
+  "posts": [
+    {
+      "post_format": "Platform-native format e.g. Reel / Carousel / Document / Video / Short / Thread / GMB Offer",
+      "competitor_benchmark": "Competitor brand/handle + specific high-performing post title/hook + observed performance signals on {$platformMeta['name']}",
+      "external_post_url": "Exact verified post URL ({$platformUrlGuide['example']}) from live search results or pasted URLs; leave \"\" only if unavailable (never fabricate a URL)",
+      "competitor_post_datetime": "Exact observed publish date & time from search result/post metadata (or \"\" if unavailable)",
+      "topic": "Clear, compelling counter-post title/topic tailored to ICA Edu Skills",
+      "category": "One of: Admissions, Placements, Workshops, Course Highlights, Testimonials, Offers",
+      "content_angle": "Hook line + core post structure + specific lead CTA",
+      "primary_keyword": "Primary SEO/social keyword",
+      "hashtags": "#Tag1 #Tag2 #Tag3 #ICAEduSkills",
+      "target_metric": "One of: Reach, Engagement, Leads, Reach + Engagement, Reach + Leads",
+      "why_it_works": "Brief rationale comparing against the competitor post and tying to ICA Edu Skills business model",
+      "best_time": "Suggested posting day/time in IST"
+    }
+  ]
+}
+PROMPT;
+    }
+
+    /**
+     * Dispatch prompt using preferred connected AI provider, or auto-decide across connected models with fallback.
+     */
+    protected function dispatchCompetitorAiCompletion(
+        AiWebSearchService $webService,
+        string $preferred,
+        array $providers,
+        string $prompt,
+        bool $enableWebSearch = true,
+        int $maxTokens = 4096
+    ): array {
+        return $this->dispatchAiPromptCompletion($webService, $preferred, $providers, $prompt, $enableWebSearch, $maxTokens);
+    }
+
+    /**
+     * Dispatch a prompt using the preferred connected AI provider, or auto-fallback across connected models.
+     */
+    protected function dispatchAiPromptCompletion(
+        AiWebSearchService $webService,
+        string $preferred,
+        array $providers,
+        string $prompt,
+        bool $enableWebSearch = true,
+        int $maxTokens = 4096
+    ): array {
+        $order = [];
+        if ($preferred !== 'auto' && isset($providers[$preferred])) {
+            if (empty($providers[$preferred]['connected'])) {
+                throw new \RuntimeException("{$providers[$preferred]['name']} is not connected.");
+            }
+            $order[] = $preferred;
+        } else {
+            foreach ($providers as $key => $info) {
+                if (!empty($info['connected']) && !empty($info['is_default'])) {
+                    $order[] = $key;
+                }
+            }
+            foreach ($providers as $key => $info) {
+                if (!empty($info['connected']) && !in_array($key, $order, true)) {
+                    $order[] = $key;
+                }
+            }
+        }
+
+        $lastError = 'No connected AI provider succeeded.';
+        foreach ($order as $providerKey) {
+            $cfg = $providers[$providerKey];
+            try {
+                $response = match ($providerKey) {
+                    'gemini' => $webService->callGemini(
+                        $cfg['api_key'],
+                        $cfg['model'],
+                        '',
+                        [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                        $enableWebSearch,
+                        $enableWebSearch ? null : 'application/json'
+                    ),
+                    'claude' => $webService->callClaude(
+                        $cfg['api_key'],
+                        $cfg['model'],
+                        '',
+                        [['role' => 'user', 'content' => $prompt]],
+                        $enableWebSearch,
+                        $maxTokens
+                    ),
+                    'openai' => $webService->callOpenAi(
+                        $cfg['api_key'],
+                        $cfg['organization_id'],
+                        $cfg['model'],
+                        '',
+                        [['role' => 'user', 'content' => $prompt]],
+                        $enableWebSearch,
+                        $maxTokens
+                    ),
+                };
+
+                return [
+                    'provider'      => $providerKey,
+                    'provider_name' => $cfg['name'],
+                    'model'         => $cfg['model'],
+                    'text'          => $response['text'] ?? '',
+                    'sources'       => $response['sources'] ?? [],
+                ];
+            } catch (\Throwable $e) {
+                $lastError = "{$cfg['name']}: {$e->getMessage()}";
+            }
+        }
+
+        throw new \RuntimeException($lastError);
+    }
+
+    /**
+     * Extract and normalize JSON post list from AI response text.
+     */
+    protected function parseCompetitorAiJson(string $rawText, string $platformName, string $platformKey = 'instagram', int $postCount = 0): array
+    {
+        $decoded = $this->decodeAiJsonPayload($rawText);
+
+        if (!is_array($decoded) || empty($decoded['posts']) || !is_array($decoded['posts'])) {
+            throw new \RuntimeException("AI returned an unexpected format while generating {$platformName} suggestions. Please try again.");
+        }
+
+        $normalizedPosts = [];
+        foreach ($decoded['posts'] as $row) {
+            if (!is_array($row) || empty($row['topic'])) {
+                continue;
+            }
+
+            $rawUrl = trim((string) ($row['external_post_url'] ?? ''));
+            $validUrl = '';
+            if ($rawUrl !== '' && filter_var($rawUrl, FILTER_VALIDATE_URL)) {
+                $scheme = strtolower((string) parse_url($rawUrl, PHP_URL_SCHEME));
+                if (in_array($scheme, ['http', 'https'], true)) {
+                    $validUrl = $rawUrl;
+                }
+            }
+
+            $topic = trim((string) ($row['topic'] ?? ''));
+            $keyword = trim((string) ($row['primary_keyword'] ?? ''));
+            $searchQuery = $keyword !== '' ? $keyword : $topic;
+
+            $normalizedPosts[] = [
+                'post_format'              => trim((string) ($row['post_format'] ?? 'Post')),
+                'competitor_benchmark'     => trim((string) ($row['competitor_benchmark'] ?? '')),
+                'external_post_url'        => $validUrl,
+                'external_search_url'      => $this->buildPlatformPostSearchUrl($platformKey, $searchQuery),
+                'competitor_post_datetime' => trim((string) ($row['competitor_post_datetime'] ?? ($row['post_datetime'] ?? ''))),
+                'topic'                    => $topic,
+                'category'                 => trim((string) ($row['category'] ?? 'Admissions')),
+                'content_angle'            => trim((string) ($row['content_angle'] ?? '')),
+                'primary_keyword'          => $keyword,
+                'hashtags'                 => trim((string) ($row['hashtags'] ?? '')),
+                'target_metric'            => trim((string) ($row['target_metric'] ?? 'Reach + Leads')),
+                'why_it_works'             => trim((string) ($row['why_it_works'] ?? '')),
+                'best_time'                => trim((string) ($row['best_time'] ?? '')),
+            ];
+        }
+
+        if (empty($normalizedPosts)) {
+            throw new \RuntimeException('No valid post suggestions were parsed from the AI output.');
+        }
+
+        if ($postCount > 0) {
+            $normalizedPosts = array_slice($normalizedPosts, 0, $postCount);
+        }
+
+        return [
+            'strategy_summary' => trim((string) ($decoded['strategy_summary'] ?? '')),
+            'posts'            => $normalizedPosts,
+        ];
+    }
+
+    /**
+     * Build a safe platform search URL so admin can inspect real competitor posts when no direct link exists.
+     */
+    protected function buildPlatformPostSearchUrl(string $platformKey, string $query): string
+    {
+        $q = trim($query) !== '' ? trim($query) : 'accounting job guarantee course';
+        $encoded = urlencode($q);
+
+        return match ($platformKey) {
+            'instagram' => 'https://www.google.com/search?q=' . urlencode('site:instagram.com ' . $q),
+            'facebook'  => 'https://www.facebook.com/search/posts/?q=' . $encoded,
+            'linkedin'  => 'https://www.linkedin.com/search/results/content/?keywords=' . $encoded,
+            'youtube'   => 'https://www.youtube.com/results?search_query=' . $encoded,
+            'twitter'   => 'https://twitter.com/search?q=' . $encoded,
+            'pinterest' => 'https://www.pinterest.com/search/pins/?q=' . $encoded,
+            'gmb'       => 'https://www.google.com/maps/search/' . $encoded,
+            default     => 'https://www.google.com/search?q=' . $encoded,
+        };
     }
 
     /**
@@ -898,6 +1412,1090 @@ class PostSchedulerController extends Controller
     }
 
     /**
+     * Fetch filtered posts within the selected date range and let the connected AI model decide top performing posts.
+     */
+    public function fetchAiTopPosts(Request $request)
+    {
+        $validated = $request->validate([
+            'range'          => 'nullable|string|max:20',
+            'date_from'      => 'nullable|date',
+            'date_to'        => 'nullable|date',
+            'platform'       => 'nullable|string|max:50',
+            'fetch_platform' => 'nullable|string|max:50',
+            'category'       => 'nullable|string|max:120',
+            'status'         => 'nullable|string|max:50',
+            'source'         => 'nullable|string|max:50',
+            'search'         => 'nullable|string|max:255',
+            'ai_provider'    => 'nullable|in:auto,gemini,claude,openai',
+        ]);
+
+        if ($request->filled('fetch_platform')) {
+            $request->merge(['platform' => $request->input('fetch_platform')]);
+        }
+
+        if (!empty($validated['date_from']) && !empty($validated['date_to']) && $validated['date_from'] > $validated['date_to']) {
+            $msg = 'From Date cannot be later than To Date.';
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : redirect()->back()->withInput()->withErrors(['error' => $msg]);
+        }
+
+        $aiProviders = $this->getConnectedAiProvidersForScheduler();
+        $hasConnectedAi = collect($aiProviders)->contains(fn ($p) => !empty($p['connected']));
+        if (!$hasConnectedAi) {
+            $msg = 'No AI model is connected. Please connect Gemini, Claude, or OpenAI under Settings > AI Settings.';
+            return $request->expectsJson()
+                ? response()->json(['ok' => false, 'message' => $msg], 422)
+                : redirect()->back()->withInput()->withErrors(['error' => $msg]);
+        }
+
+        try {
+            $filters = $this->resolveAnalysisFilters($request);
+            $localItems = $this->collectUnifiedSocialPosts($filters);
+            $platformKey = $filters['platform'];
+            $platformName = $this->getAvailablePlatformOptions()[$platformKey] ?? ucfirst($platformKey);
+            $dateRangeLabel = $this->formatAnalysisDateRangeLabel($filters);
+
+            $account = $this->getSocialAccountConfig($platformKey);
+            $liveApiError = null;
+            $liveItems = collect();
+            $liveUnfilteredCount = 0;
+            $liveLatestPostDate = null;
+            if (($filters['source'] ?? 'all') !== 'gmb' || $platformKey === 'gmb') {
+                $liveRawItems = $this->fetchLivePlatformPostsForRange($platformKey, $filters, $account, $liveApiError);
+                $liveUnfilteredCount = $liveRawItems->count();
+                if ($liveUnfilteredCount > 0) {
+                    $latestItem = $liveRawItems
+                        ->filter(fn ($i) => !empty($i->post_date))
+                        ->sortByDesc(fn ($i) => $i->post_date->timestamp)
+                        ->first();
+                    $liveLatestPostDate = ($latestItem && !empty($latestItem->post_date))
+                        ? $latestItem->post_date->format('Y-m-d')
+                        : null;
+                    $liveItems = $this->applyInMemoryAnalysisFilters($liveRawItems, $filters);
+                }
+            }
+
+            $allItems = $this->mergeLocalAndLiveSocialPosts($localItems, $liveItems);
+
+            if ($allItems->isEmpty()) {
+                $msg = $this->buildNoPostsFoundDiagnosticMessage(
+                    $platformKey,
+                    $platformName,
+                    $dateRangeLabel,
+                    $filters,
+                    $account,
+                    $liveApiError,
+                    $liveUnfilteredCount,
+                    $liveLatestPostDate
+                );
+                return $request->expectsJson()
+                    ? response()->json(['ok' => false, 'message' => $msg], 422)
+                    : redirect()->back()->withInput()->withErrors(['error' => $msg]);
+            }
+
+            // Cap candidates sent to AI at 50 highest-signal / recent posts so prompts remain fast and bounded
+            $candidates = $allItems
+                ->sortByDesc(function ($item) {
+                    $signal = ($item->engagements * 3) + ($item->clicks * 5) + ($item->impressions * 0.05) + ($item->video_views * 0.1);
+                    if ($item->status === 'published') {
+                        $signal += 50;
+                    }
+                    $ts = $item->post_date ? ($item->post_date->timestamp / 1000000000) : 0;
+                    return $signal + $ts;
+                })
+                ->take(50)
+                ->values();
+
+            $candidatesByKey = [];
+            foreach ($candidates as $item) {
+                $key = "{$item->source}:{$item->id}";
+                $candidatesByKey[$key] = $item;
+            }
+
+            $prompt = $this->buildAiTopPostsPrompt($filters, $platformName, $dateRangeLabel, $candidatesByKey);
+            $preferredAi = $validated['ai_provider'] ?? 'auto';
+
+            $webService = new AiWebSearchService();
+            $aiResult = $this->dispatchAiPromptCompletion($webService, $preferredAi, $aiProviders, $prompt, false);
+            $parsed = $this->parseAiTopPostsResponse($aiResult['text'], $candidatesByKey);
+
+            $liveCandidateCount = $candidates->where('source', 'live_api')->count();
+            $localCandidateCount = count($candidatesByKey) - $liveCandidateCount;
+
+            $payload = [
+                'ok'               => true,
+                'meta'             => [
+                    'provider'          => $aiResult['provider'],
+                    'provider_name'     => $aiResult['provider_name'],
+                    'model'             => $aiResult['model'],
+                    'platform'          => $platformKey,
+                    'platform_name'     => $platformName,
+                    'date_range_label'  => $dateRangeLabel,
+                    'evaluated_count'   => count($candidatesByKey),
+                    'live_api_count'    => $liveCandidateCount,
+                    'local_count'       => $localCandidateCount,
+                    'total_filtered'    => $allItems->count(),
+                    'live_api_warning'  => $liveApiError ?: '',
+                    'generated_at'      => now()->toDateTimeString(),
+                ],
+                'analysis_summary' => $parsed['analysis_summary'],
+                'top_posts'        => $parsed['top_posts'],
+            ];
+
+            if ($request->expectsJson()) {
+                return response()->json($payload);
+            }
+
+            return redirect()->route('admin-add-post-analysis', array_filter([
+                'range'     => $filters['range'],
+                'date_from' => $filters['date_from'],
+                'date_to'   => $filters['date_to'],
+                'platform'  => $filters['platform'],
+                'category'  => $filters['category'] ?: null,
+                'status'    => $filters['status'] !== 'all' ? $filters['status'] : null,
+                'source'    => $filters['source'] !== 'all' ? $filters['source'] : null,
+                'search'    => $filters['search'] ?: null,
+            ]))->with('ai_top_posts_result', $payload)
+               ->with('message', "AI ({$aiResult['provider_name']} · {$aiResult['model']}) selected the top " . count($parsed['top_posts']) . " performing post(s) for {$dateRangeLabel}.");
+        } catch (\Throwable $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+            }
+            return redirect()->back()->withInput()->withErrors(['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Fetch live posts & metrics from the connected social platform API for the selected date range.
+     */
+    protected function fetchLivePlatformPostsForRange(string $platform, array $filters, array $account, ?string &$apiError = null)
+    {
+        $apiError = null;
+        $accessToken = !empty($account['is_connected']) ? trim((string) ($account['access_token'] ?? '')) : '';
+
+        // Meta convenience: if Instagram Business isn't saved with its own token, check Facebook Page token for linked IG Business account
+        if ($platform === 'instagram' && $accessToken === '') {
+            $fbAccount = $this->getSocialAccountConfig('facebook');
+            if (!empty($fbAccount['is_connected']) && !empty($fbAccount['access_token'])) {
+                $accessToken = trim((string) $fbAccount['access_token']);
+            }
+        }
+
+        if ($accessToken === '') {
+            return collect();
+        }
+
+        $accountId = trim((string) ($account['account_id'] ?? ''));
+
+        $fbPageHintId = $platform === 'instagram'
+            ? trim((string) ($this->getSocialAccountConfig('facebook')['account_id'] ?? ''))
+            : '';
+
+        try {
+            return match ($platform) {
+                'instagram' => $this->fetchLiveInstagramMedia($accessToken, $accountId, $apiError, $fbPageHintId),
+                'facebook'  => $this->fetchLiveFacebookPosts($accessToken, $accountId, $filters, $apiError),
+                'youtube'   => $this->fetchLiveYoutubeVideos($accessToken, $accountId, $filters, $apiError),
+                'linkedin'  => $this->fetchLiveLinkedInPosts($accessToken, $accountId, $apiError),
+                'twitter'   => $this->fetchLiveTwitterPosts($accessToken, $accountId, $filters, $apiError),
+                'pinterest' => $this->fetchLivePinterestPins($accessToken, $apiError),
+                'gmb'       => $this->fetchLiveGmbPosts($accessToken, $accountId, $apiError),
+                default     => collect(),
+            };
+        } catch (\Throwable $e) {
+            $apiError = $e->getMessage();
+            Log::warning("Live social fetch failed ({$platform}): " . $e->getMessage());
+            return collect();
+        }
+    }
+
+    /**
+     * Fetch Instagram Business / Creator media & metrics via Meta / Instagram Graph API.
+     */
+    protected function fetchLiveInstagramMedia(string $accessToken, string $accountId, ?string &$apiError = null, string $fbPageHintId = '')
+    {
+        $params = [
+            'fields'       => 'id,caption,media_type,permalink,timestamp,like_count,comments_count',
+            'limit'        => 50,
+            'access_token' => $accessToken,
+        ];
+
+        $res = null;
+        $firstErrorMsg = '';
+        $firstErrorCode = null;
+        $attemptedIds = [];
+
+        // 1. If a candidate account ID is saved, try it directly first (fast path when it's already a 1784... IG User ID)
+        if ($accountId !== '' && strtolower($accountId) !== 'me') {
+            $attemptedIds[] = $accountId;
+            $directRes = Http::withoutVerifying()->timeout(15)->get("https://graph.facebook.com/v19.0/{$accountId}/media", $params);
+            if ($directRes->successful()) {
+                $res = $directRes;
+            } else {
+                $errJson = $directRes->json() ?? [];
+                $firstErrorMsg = (string) ($errJson['error']['message'] ?? ('Instagram API HTTP ' . $directRes->status()));
+                $firstErrorCode = $errJson['error']['code'] ?? null;
+            }
+        }
+
+        // 2. If saved ID wasn't an IGUser node (e.g. OAuth saved a Facebook User ID, Page ID, or empty), discover linked IG Business ID
+        if ($res === null) {
+            $resolvedIgId = $this->resolveInstagramBusinessAccountId($accessToken, $accountId, $fbPageHintId);
+            if ($resolvedIgId !== '' && !in_array($resolvedIgId, $attemptedIds, true)) {
+                $attemptedIds[] = $resolvedIgId;
+                $resolvedRes = Http::withoutVerifying()->timeout(15)->get("https://graph.facebook.com/v19.0/{$resolvedIgId}/media", $params);
+                if ($resolvedRes->successful()) {
+                    $res = $resolvedRes;
+                } else {
+                    $errJson = $resolvedRes->json() ?? [];
+                    $firstErrorMsg = (string) ($errJson['error']['message'] ?? $firstErrorMsg);
+                    $firstErrorCode = $errJson['error']['code'] ?? $firstErrorCode;
+                }
+            }
+        }
+
+        // 3. Fallback to Instagram API with Instagram Login host (always /me/media)
+        if ($res === null) {
+            $igHostRes = Http::withoutVerifying()->timeout(15)->get('https://graph.instagram.com/v19.0/me/media', $params);
+            if ($igHostRes->successful()) {
+                $res = $igHostRes;
+            } else {
+                $igErrJson = $igHostRes->json() ?? [];
+                $fallbackMsg = (string) ($igErrJson['error']['message'] ?? '');
+
+                if ($firstErrorCode === 100 || str_contains(strtolower($firstErrorMsg), 'nonexisting field (media)')) {
+                    $savedHint = $accountId !== '' ? " (saved Account ID '{$accountId}' appears to be a Facebook User/Page ID rather than a 1784... IG Business Account ID)" : '';
+                    $apiError = "Meta Graph API could not find an Instagram Business Account ID{$savedHint}. Ensure your Instagram Business Account is linked to your Facebook Page with pages_show_list / instagram_basic permissions, or enter the 1784... IG Business Account ID in Post Scheduler > Settings > Instagram Business.";
+                } else {
+                    $apiError = $firstErrorMsg !== '' ? $firstErrorMsg : ($fallbackMsg !== '' ? $fallbackMsg : 'Unable to fetch media from Instagram Graph API.');
+                }
+                return collect();
+            }
+        }
+
+        $items = collect();
+        foreach ($res->json()['data'] ?? [] as $media) {
+            $id = (string) ($media['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $likes = (int) ($media['like_count'] ?? 0);
+            $comments = (int) ($media['comments_count'] ?? 0);
+            $shares = 0;
+            $saves = 0;
+            $reach = 0;
+            $impressions = 0;
+            $engagements = $likes + $comments;
+            $caption = trim((string) ($media['caption'] ?? ''));
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => $caption !== '' ? Str::limit(preg_replace('/\s+/', ' ', $caption), 100) : ('Instagram ' . ucfirst(strtolower((string) ($media['media_type'] ?? 'Post')))),
+                'platform_key'      => 'instagram',
+                'platform_label'    => 'Instagram',
+                'category'          => (string) ($media['media_type'] ?? 'Post'),
+                'status'            => 'published',
+                'hashtags'          => $this->extractHashtagsString($caption),
+                'external_post_id'  => $id,
+                'external_post_url' => (string) ($media['permalink'] ?? ''),
+                'post_date'         => !empty($media['timestamp']) ? Carbon::parse($media['timestamp']) : null,
+                'impressions'       => $impressions,
+                'reach'             => $reach,
+                'likes'             => $likes,
+                'comments'          => $comments,
+                'shares'            => $shares,
+                'saves'             => $saves,
+                'engagements'       => $engagements,
+                'clicks'            => 0,
+                'video_views'       => 0,
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch Facebook Page posts & engagement counts via Meta Graph API.
+     */
+    protected function fetchLiveFacebookPosts(string $accessToken, string $accountId, array $filters, ?string &$apiError = null)
+    {
+        $pageId = $accountId !== '' ? $accountId : 'me';
+        $pageToken = $accessToken;
+
+        $accRes = Http::withoutVerifying()->timeout(12)->get('https://graph.facebook.com/v19.0/me/accounts', [
+            'fields'       => 'id,name,access_token',
+            'access_token' => $accessToken,
+        ]);
+        if ($accRes->successful()) {
+            $pages = $accRes->json()['data'] ?? [];
+            $matchedPage = null;
+            foreach ($pages as $pg) {
+                if (($pageId === 'me' || (string) ($pg['id'] ?? '') === $pageId) && !empty($pg['access_token'])) {
+                    $matchedPage = $pg;
+                    break;
+                }
+            }
+            // If saved account_id was actually a personal Facebook User ID from /me OAuth rather than a Page ID, use primary managed Page
+            if (!$matchedPage && !empty($pages[0]['id'])) {
+                $matchedPage = $pages[0];
+            }
+            if ($matchedPage) {
+                $pageId = (string) ($matchedPage['id'] ?? $pageId);
+                if (!empty($matchedPage['access_token'])) {
+                    $pageToken = (string) $matchedPage['access_token'];
+                }
+            }
+        } elseif ($pageId !== 'me') {
+            $pageMetaRes = Http::withoutVerifying()->timeout(10)->get("https://graph.facebook.com/v19.0/{$pageId}", [
+                'fields'       => 'id,name,access_token',
+                'access_token' => $accessToken,
+            ]);
+            if ($pageMetaRes->successful() && !empty($pageMetaRes->json()['access_token'])) {
+                $pageToken = (string) $pageMetaRes->json()['access_token'];
+            }
+        }
+
+        $baseParams = [
+            'fields'       => 'id,message,story,created_time,permalink_url,shares,likes.summary(true),comments.summary(true)',
+            'limit'        => 50,
+            'access_token' => $pageToken,
+        ];
+        $datedParams = $baseParams;
+        $hasDateWindow = !empty($filters['date_from']) || !empty($filters['date_to']);
+        if (!empty($filters['date_from'])) {
+            $datedParams['since'] = Carbon::parse($filters['date_from'] . ' 00:00:00')->timestamp;
+        }
+        if (!empty($filters['date_to'])) {
+            $datedParams['until'] = Carbon::parse($filters['date_to'] . ' 23:59:59')->timestamp;
+        }
+
+        $res = Http::withoutVerifying()->timeout(15)->get("https://graph.facebook.com/v19.0/{$pageId}/posts", $datedParams);
+        if (!$res->successful()) {
+            $apiError = $res->json()['error']['message'] ?? ('Facebook API HTTP ' . $res->status());
+            return collect();
+        }
+
+        $rows = $res->json()['data'] ?? [];
+        // Try /feed edge if /posts returned empty (captures shared links, reels, and timeline posts)
+        if (empty($rows)) {
+            $feedRes = Http::withoutVerifying()->timeout(15)->get("https://graph.facebook.com/v19.0/{$pageId}/feed", $datedParams);
+            if ($feedRes->successful() && !empty($feedRes->json()['data'])) {
+                $rows = $feedRes->json()['data'];
+            }
+        }
+
+        // If date-filtered query returned 0 rows, peek latest posts without since/until so diagnostics report true latest post date
+        if (empty($rows) && $hasDateWindow) {
+            $peekParams = $baseParams;
+            $peekParams['limit'] = 15;
+            $peekRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/v19.0/{$pageId}/posts", $peekParams);
+            if ($peekRes->successful() && !empty($peekRes->json()['data'])) {
+                $rows = $peekRes->json()['data'];
+            } else {
+                $peekFeed = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/v19.0/{$pageId}/feed", $peekParams);
+                if ($peekFeed->successful() && !empty($peekFeed->json()['data'])) {
+                    $rows = $peekFeed->json()['data'];
+                }
+            }
+        }
+
+        $items = collect();
+        foreach ($rows as $post) {
+            $id = (string) ($post['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $likes = (int) ($post['likes']['summary']['total_count'] ?? 0);
+            $comments = (int) ($post['comments']['summary']['total_count'] ?? 0);
+            $shares = (int) ($post['shares']['count'] ?? 0);
+            $msg = trim((string) ($post['message'] ?? ($post['story'] ?? '')));
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => $msg !== '' ? Str::limit(preg_replace('/\s+/', ' ', $msg), 100) : 'Facebook Page Post',
+                'platform_key'      => 'facebook',
+                'platform_label'    => 'Facebook',
+                'category'          => 'Page Post',
+                'status'            => 'published',
+                'hashtags'          => $this->extractHashtagsString($msg),
+                'external_post_id'  => $id,
+                'external_post_url' => (string) ($post['permalink_url'] ?? ''),
+                'post_date'         => !empty($post['created_time']) ? Carbon::parse($post['created_time']) : null,
+                'likes'             => $likes,
+                'comments'          => $comments,
+                'shares'            => $shares,
+                'engagements'       => $likes + $comments + $shares,
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch YouTube channel videos and statistics via YouTube Data API v3.
+     */
+    protected function fetchLiveYoutubeVideos(string $accessToken, string $accountId, array $filters, ?string &$apiError = null)
+    {
+        $searchParams = [
+            'part'       => 'snippet',
+            'type'       => 'video',
+            'order'      => 'date',
+            'maxResults' => 25,
+        ];
+        if ($accountId !== '') {
+            $searchParams['channelId'] = $accountId;
+        } else {
+            $searchParams['forMine'] = 'true';
+        }
+        if (!empty($filters['date_from'])) {
+            $searchParams['publishedAfter'] = Carbon::parse($filters['date_from'] . ' 00:00:00')->toRfc3339String();
+        }
+        if (!empty($filters['date_to'])) {
+            $searchParams['publishedBefore'] = Carbon::parse($filters['date_to'] . ' 23:59:59')->toRfc3339String();
+        }
+
+        $searchRes = Http::withoutVerifying()->timeout(15)->withToken($accessToken)
+            ->get('https://www.googleapis.com/youtube/v3/search', $searchParams);
+        if (!$searchRes->successful()) {
+            $apiError = $searchRes->json()['error']['message'] ?? ('YouTube API HTTP ' . $searchRes->status());
+            return collect();
+        }
+
+        $videoIds = [];
+        foreach ($searchRes->json()['items'] ?? [] as $row) {
+            if (!empty($row['id']['videoId'])) {
+                $videoIds[] = (string) $row['id']['videoId'];
+            }
+        }
+        if (empty($videoIds)) {
+            return collect();
+        }
+
+        $vidRes = Http::withoutVerifying()->timeout(15)->withToken($accessToken)
+            ->get('https://www.googleapis.com/youtube/v3/videos', [
+                'part' => 'statistics,snippet',
+                'id'   => implode(',', array_slice($videoIds, 0, 25)),
+            ]);
+        if (!$vidRes->successful()) {
+            $apiError = $vidRes->json()['error']['message'] ?? ('YouTube Videos HTTP ' . $vidRes->status());
+            return collect();
+        }
+
+        $items = collect();
+        foreach ($vidRes->json()['items'] ?? [] as $video) {
+            $id = (string) ($video['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $snippet = $video['snippet'] ?? [];
+            $stats = $video['statistics'] ?? [];
+            $views = (int) ($stats['viewCount'] ?? 0);
+            $likes = (int) ($stats['likeCount'] ?? 0);
+            $comments = (int) ($stats['commentCount'] ?? 0);
+            $title = trim((string) ($snippet['title'] ?? 'YouTube Video'));
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => Str::limit($title, 100),
+                'platform_key'      => 'youtube',
+                'platform_label'    => 'YouTube',
+                'category'          => 'Video',
+                'status'            => 'published',
+                'hashtags'          => $this->extractHashtagsString((string) ($snippet['description'] ?? '')),
+                'external_post_id'  => $id,
+                'external_post_url' => "https://www.youtube.com/watch?v={$id}",
+                'post_date'         => !empty($snippet['publishedAt']) ? Carbon::parse($snippet['publishedAt']) : null,
+                'impressions'       => $views,
+                'reach'             => $views,
+                'likes'             => $likes,
+                'comments'          => $comments,
+                'engagements'       => $likes + $comments,
+                'video_views'       => $views,
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch LinkedIn author posts via LinkedIn UGC Posts API.
+     */
+    protected function fetchLiveLinkedInPosts(string $accessToken, string $accountId, ?string &$apiError = null)
+    {
+        $authorUrn = $accountId;
+        if ($authorUrn !== '' && !str_starts_with($authorUrn, 'urn:li:')) {
+            $authorUrn = 'urn:li:organization:' . $authorUrn;
+        }
+        if ($authorUrn === '') {
+            $meRes = Http::withoutVerifying()->timeout(12)->withToken($accessToken)->get('https://api.linkedin.com/v2/userinfo');
+            $sub = $meRes->json()['sub'] ?? '';
+            if ($sub !== '') {
+                $authorUrn = 'urn:li:person:' . $sub;
+            }
+        }
+        if ($authorUrn === '') {
+            $apiError = 'LinkedIn Organization / Person URN is missing.';
+            return collect();
+        }
+
+        $url = 'https://api.linkedin.com/v2/ugcPosts?q=authors&authors=List(' . rawurlencode($authorUrn) . ')&count=50';
+        $res = Http::withoutVerifying()->timeout(15)->withToken($accessToken)
+            ->withHeaders(['X-Restli-Protocol-Version' => '2.0.0'])
+            ->get($url);
+
+        if (!$res->successful()) {
+            $apiError = $res->json()['message'] ?? ('LinkedIn API HTTP ' . $res->status());
+            return collect();
+        }
+
+        $items = collect();
+        foreach ($res->json()['elements'] ?? [] as $el) {
+            $id = (string) ($el['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $text = trim((string) ($el['specificContent']['com.linkedin.ugc.ShareContent']['shareCommentary']['text'] ?? ''));
+            $createdMs = (int) ($el['created']['time'] ?? 0);
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => $text !== '' ? Str::limit(preg_replace('/\s+/', ' ', $text), 100) : 'LinkedIn Post',
+                'platform_key'      => 'linkedin',
+                'platform_label'    => 'LinkedIn',
+                'category'          => 'LinkedIn Post',
+                'status'            => 'published',
+                'hashtags'          => $this->extractHashtagsString($text),
+                'external_post_id'  => $id,
+                'external_post_url' => 'https://www.linkedin.com/feed/update/' . $id . '/',
+                'post_date'         => $createdMs > 0 ? Carbon::createFromTimestampMs($createdMs) : null,
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch X (Twitter) tweets & public metrics via X API v2.
+     */
+    protected function fetchLiveTwitterPosts(string $accessToken, string $accountId, array $filters, ?string &$apiError = null)
+    {
+        $userId = is_numeric($accountId) ? $accountId : '';
+        if ($userId === '') {
+            $meRes = Http::withoutVerifying()->timeout(12)->withToken($accessToken)->get('https://api.twitter.com/2/users/me');
+            if (!$meRes->successful()) {
+                $apiError = $meRes->json()['detail'] ?? $meRes->json()['title'] ?? ('X API HTTP ' . $meRes->status());
+                return collect();
+            }
+            $userId = (string) ($meRes->json()['data']['id'] ?? '');
+        }
+        if ($userId === '') {
+            return collect();
+        }
+
+        $params = [
+            'max_results'  => 50,
+            'tweet.fields' => 'created_at,public_metrics',
+        ];
+        if (!empty($filters['date_from'])) {
+            $params['start_time'] = Carbon::parse($filters['date_from'] . ' 00:00:00')->toIso8601ZuluString();
+        }
+        if (!empty($filters['date_to'])) {
+            $params['end_time'] = Carbon::parse($filters['date_to'] . ' 23:59:59')->toIso8601ZuluString();
+        }
+
+        $res = Http::withoutVerifying()->timeout(15)->withToken($accessToken)
+            ->get("https://api.twitter.com/2/users/{$userId}/tweets", $params);
+        if (!$res->successful()) {
+            $apiError = $res->json()['detail'] ?? $res->json()['title'] ?? ('X API HTTP ' . $res->status());
+            return collect();
+        }
+
+        $items = collect();
+        foreach ($res->json()['data'] ?? [] as $tweet) {
+            $id = (string) ($tweet['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $metrics = $tweet['public_metrics'] ?? [];
+            $likes = (int) ($metrics['like_count'] ?? 0);
+            $comments = (int) ($metrics['reply_count'] ?? 0);
+            $shares = (int) ($metrics['retweet_count'] ?? 0) + (int) ($metrics['quote_count'] ?? 0);
+            $saves = (int) ($metrics['bookmark_count'] ?? 0);
+            $impressions = (int) ($metrics['impression_count'] ?? 0);
+            $text = trim((string) ($tweet['text'] ?? ''));
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => $text !== '' ? Str::limit(preg_replace('/\s+/', ' ', $text), 100) : 'X Post',
+                'platform_key'      => 'twitter',
+                'platform_label'    => 'Twitter',
+                'category'          => 'Tweet',
+                'status'            => 'published',
+                'hashtags'          => $this->extractHashtagsString($text),
+                'external_post_id'  => $id,
+                'external_post_url' => "https://twitter.com/i/web/status/{$id}",
+                'post_date'         => !empty($tweet['created_at']) ? Carbon::parse($tweet['created_at']) : null,
+                'impressions'       => $impressions,
+                'reach'             => $impressions,
+                'likes'             => $likes,
+                'comments'          => $comments,
+                'shares'            => $shares,
+                'saves'             => $saves,
+                'engagements'       => $likes + $comments + $shares + $saves,
+                'clicks'            => (int) ($metrics['url_link_clicks'] ?? 0),
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch Pinterest Business pins via Pinterest API v5.
+     */
+    protected function fetchLivePinterestPins(string $accessToken, ?string &$apiError = null)
+    {
+        $res = Http::withoutVerifying()->timeout(15)->withToken($accessToken)
+            ->get('https://api.pinterest.com/v5/pins', ['page_size' => 50]);
+        if (!$res->successful()) {
+            $apiError = $res->json()['message'] ?? ('Pinterest API HTTP ' . $res->status());
+            return collect();
+        }
+
+        $items = collect();
+        foreach ($res->json()['items'] ?? [] as $pin) {
+            $id = (string) ($pin['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $title = trim((string) ($pin['title'] ?? ($pin['description'] ?? 'Pinterest Pin')));
+            $metrics = is_array($pin['pin_metrics']['lifetime_metrics'] ?? null) ? $pin['pin_metrics']['lifetime_metrics'] : [];
+            $impressions = (int) ($metrics['impression'] ?? 0);
+            $saves = (int) ($metrics['save'] ?? 0);
+            $clicks = (int) ($metrics['outbound_click'] ?? ($metrics['pin_click'] ?? 0));
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => Str::limit(preg_replace('/\s+/', ' ', $title), 100),
+                'platform_key'      => 'pinterest',
+                'platform_label'    => 'Pinterest',
+                'category'          => 'Pin',
+                'status'            => 'published',
+                'external_post_id'  => $id,
+                'external_post_url' => (string) ($pin['link'] ?: "https://www.pinterest.com/pin/{$id}/"),
+                'post_date'         => !empty($pin['created_at']) ? Carbon::parse($pin['created_at']) : null,
+                'impressions'       => $impressions,
+                'reach'             => $impressions,
+                'saves'             => $saves,
+                'engagements'       => $saves,
+                'clicks'            => $clicks,
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch Google Business Profile local posts via GMB v4 API when location resource is configured.
+     */
+    protected function fetchLiveGmbPosts(string $accessToken, string $accountId, ?string &$apiError = null)
+    {
+        if ($accountId === '' || !str_contains($accountId, 'locations/')) {
+            return collect();
+        }
+        $path = ltrim($accountId, '/');
+        $res = Http::withoutVerifying()->timeout(15)->withToken($accessToken)
+            ->get("https://mybusiness.googleapis.com/v4/{$path}/localPosts", ['pageSize' => 50]);
+        if (!$res->successful()) {
+            $apiError = $res->json()['error']['message'] ?? ('GMB API HTTP ' . $res->status());
+            return collect();
+        }
+
+        $items = collect();
+        foreach ($res->json()['localPosts'] ?? [] as $post) {
+            $name = (string) ($post['name'] ?? '');
+            $id = basename($name) ?: md5(json_encode($post));
+            $summary = trim((string) ($post['summary'] ?? 'GMB Local Post'));
+
+            $items->push($this->buildNormalizedSocialItem([
+                'source'            => 'live_api',
+                'id'                => $id,
+                'topic'             => Str::limit(preg_replace('/\s+/', ' ', $summary), 100),
+                'platform_key'      => 'gmb',
+                'platform_label'    => 'Google Business',
+                'category'          => (string) ($post['topicType'] ?? 'STANDARD'),
+                'status'            => 'published',
+                'external_post_id'  => $name,
+                'external_post_url' => (string) ($post['searchUrl'] ?? ''),
+                'post_date'         => !empty($post['createTime']) ? Carbon::parse($post['createTime']) : null,
+            ]));
+        }
+
+        return $items;
+    }
+
+    /**
+     * Normalize a live API or database post array into the shared analysis item structure.
+     */
+    protected function buildNormalizedSocialItem(array $attrs): object
+    {
+        $impressions = (int) ($attrs['impressions'] ?? 0);
+        $engagements = (int) ($attrs['engagements'] ?? 0);
+        $clicks = (int) ($attrs['clicks'] ?? 0);
+
+        return (object) [
+            'source'            => (string) ($attrs['source'] ?? 'live_api'),
+            'id'                => $attrs['id'] ?? '',
+            'uuid'              => $attrs['uuid'] ?? null,
+            'topic'             => (string) ($attrs['topic'] ?? 'Untitled Post'),
+            'platform_key'      => (string) ($attrs['platform_key'] ?? 'general'),
+            'platform_label'    => (string) ($attrs['platform_label'] ?? 'Social'),
+            'category'          => (string) ($attrs['category'] ?? 'Uncategorized'),
+            'status'            => (string) ($attrs['status'] ?? 'published'),
+            'primary_keyword'   => (string) ($attrs['primary_keyword'] ?? ''),
+            'secondary_keyword' => (string) ($attrs['secondary_keyword'] ?? ''),
+            'hashtags'          => (string) ($attrs['hashtags'] ?? ''),
+            'target_url'        => (string) ($attrs['target_url'] ?? ''),
+            'external_post_id'  => (string) ($attrs['external_post_id'] ?? ''),
+            'external_post_url' => (string) ($attrs['external_post_url'] ?? ''),
+            'post_date'         => $attrs['post_date'] ?? null,
+            'impressions'       => $impressions,
+            'reach'             => (int) ($attrs['reach'] ?? 0),
+            'likes'             => (int) ($attrs['likes'] ?? 0),
+            'comments'          => (int) ($attrs['comments'] ?? 0),
+            'shares'            => (int) ($attrs['shares'] ?? 0),
+            'saves'             => (int) ($attrs['saves'] ?? 0),
+            'clicks'            => $clicks,
+            'video_views'       => (int) ($attrs['video_views'] ?? 0),
+            'engagements'       => $engagements,
+            'engagement_rate'   => $impressions > 0 ? round(($engagements / $impressions) * 100, 2) : 0.0,
+            'ctr'               => $impressions > 0 ? round(($clicks / $impressions) * 100, 2) : 0.0,
+            'last_synced_at'    => now()->toDateTimeString(),
+            'edit_url'          => (string) ($attrs['edit_url'] ?? ''),
+        ];
+    }
+
+    /**
+     * Extract hashtag tokens from caption text into a single space-delimited string.
+     */
+    protected function extractHashtagsString(string $text): string
+    {
+        if ($text !== '' && preg_match_all('/#[\p{L}\p{N}_]+/u', $text, $m)) {
+            return implode(' ', array_slice(array_unique($m[0]), 0, 12));
+        }
+        return '';
+    }
+
+    /**
+     * Merge local DB posts and live API posts without duplicating matching external posts.
+     */
+    protected function mergeLocalAndLiveSocialPosts($localItems, $liveItems)
+    {
+        if ($liveItems->isEmpty()) {
+            return $localItems;
+        }
+        if ($localItems->isEmpty()) {
+            return $liveItems->values();
+        }
+
+        $merged = collect();
+        $liveByExtId = [];
+        $liveByExtUrl = [];
+        foreach ($liveItems as $live) {
+            if (!empty($live->external_post_id)) {
+                $liveByExtId[$live->external_post_id] = $live;
+            }
+            if (!empty($live->external_post_url)) {
+                $liveByExtUrl[$live->external_post_url] = $live;
+            }
+        }
+
+        $matchedLiveKeys = [];
+        foreach ($localItems as $local) {
+            $match = null;
+            if (!empty($local->external_post_id) && isset($liveByExtId[$local->external_post_id])) {
+                $match = $liveByExtId[$local->external_post_id];
+            } elseif (!empty($local->external_post_url) && isset($liveByExtUrl[$local->external_post_url])) {
+                $match = $liveByExtUrl[$local->external_post_url];
+            }
+
+            if ($match) {
+                $matchedLiveKeys[$match->external_post_id ?: $match->external_post_url] = true;
+                // Prefer higher / fresher live metrics when local metrics are missing or stale
+                foreach (['impressions', 'reach', 'likes', 'comments', 'shares', 'saves', 'clicks', 'video_views', 'engagements'] as $metric) {
+                    if (($match->{$metric} ?? 0) > ($local->{$metric} ?? 0)) {
+                        $local->{$metric} = $match->{$metric};
+                    }
+                }
+                $local->engagement_rate = $local->impressions > 0 ? round(($local->engagements / $local->impressions) * 100, 2) : 0.0;
+                $local->ctr = $local->impressions > 0 ? round(($local->clicks / $local->impressions) * 100, 2) : 0.0;
+            }
+            $merged->push($local);
+        }
+
+        foreach ($liveItems as $live) {
+            $key = $live->external_post_id ?: $live->external_post_url;
+            if ($key !== '' && isset($matchedLiveKeys[$key])) {
+                continue;
+            }
+            $merged->push($live);
+        }
+
+        return $merged->values();
+    }
+
+    /**
+     * Provide an actionable error explaining why no posts were found for the current filter selection.
+     */
+    protected function buildNoPostsFoundDiagnosticMessage(
+        string $platformKey,
+        string $platformName,
+        string $dateRangeLabel,
+        array $filters,
+        array $account,
+        ?string $liveApiError,
+        int $liveUnfilteredCount = 0,
+        ?string $liveLatestPostDate = null
+    ): string {
+        if (!empty($liveApiError)) {
+            return "Could not fetch {$platformName} posts from API ({$liveApiError}), and no local {$platformName} posts matched {$dateRangeLabel}.";
+        }
+
+        $hints = [];
+
+        // Check if this platform has local posts outside the active date/category filter
+        $platformAnyDateQuery = PostScheduler::query();
+        $this->applySchedulerPlatformScope($platformAnyDateQuery, $platformKey);
+        $anyCount = $platformKey === 'gmb'
+            ? (Schema::hasTable('posts') ? Post::count() : 0)
+            : $platformAnyDateQuery->count();
+
+        if ($liveUnfilteredCount > 0) {
+            $latestNote = $liveLatestPostDate ? " (latest live post: {$liveLatestPostDate})" : '';
+            $hints[] = "fetched {$liveUnfilteredCount} live {$platformName} post(s) outside {$dateRangeLabel}{$latestNote} — click 'All Time' or adjust From/To Date";
+        }
+
+        if ($anyCount > 0) {
+            $hints[] = "{$anyCount} local {$platformName} post(s) exist outside the active filters — try clicking 'All Time' or widening the date range";
+        } elseif ($liveUnfilteredCount === 0) {
+            if (empty($account['is_connected'])) {
+                $hints[] = "{$platformName} is not connected under Social Accounts yet (connecting it lets Fetch pull live posts directly)";
+            } else {
+                $hints[] = "your connected {$platformName} account returned 0 posts in {$dateRangeLabel} (verify Page Admin access & {$platformName} read permissions if posts exist)";
+            }
+        }
+
+        return "No {$platformName} posts match {$dateRangeLabel}. " . ucfirst(implode('; ', $hints)) . '.';
+    }
+
+    /**
+     * Format an explicit human-readable date range label from resolved analysis filters.
+     */
+    protected function formatAnalysisDateRangeLabel(array $filters): string
+    {
+        if (!empty($filters['date_from']) && !empty($filters['date_to'])) {
+            return "{$filters['date_from']} to {$filters['date_to']}";
+        }
+        if (!empty($filters['date_from'])) {
+            return "From {$filters['date_from']}";
+        }
+        if (!empty($filters['date_to'])) {
+            return "Up to {$filters['date_to']}";
+        }
+
+        return match ($filters['range'] ?? 'all') {
+            '7d'    => 'Last 7 Days',
+            '30d'   => 'Last 30 Days',
+            '90d'   => 'Last 90 Days',
+            default => 'All Time',
+        };
+    }
+
+    /**
+     * Build prompt asking connected AI model to rank top performing posts inside the filtered date range.
+     */
+    protected function buildAiTopPostsPrompt(
+        array $filters,
+        string $platformName,
+        string $dateRangeLabel,
+        array $candidatesByKey
+    ): string {
+        $rows = [];
+        foreach ($candidatesByKey as $key => $item) {
+            $rows[] = [
+                'post_key'        => $key,
+                'topic'           => Str::limit((string) $item->topic, 140),
+                'category'        => $item->category,
+                'status'          => $item->status,
+                'post_date'       => $item->post_date ? $item->post_date->format('Y-m-d H:i') : 'Unscheduled',
+                'impressions'     => $item->impressions,
+                'reach'           => $item->reach,
+                'likes'           => $item->likes,
+                'comments'        => $item->comments,
+                'shares'          => $item->shares,
+                'saves'           => $item->saves,
+                'engagements'     => $item->engagements,
+                'engagement_rate' => $item->engagement_rate,
+                'clicks'          => $item->clicks,
+                'ctr'             => $item->ctr,
+                'video_views'     => $item->video_views,
+                'primary_keyword' => $item->primary_keyword,
+                'hashtags'        => Str::limit((string) $item->hashtags, 80),
+            ];
+        }
+
+        $postsJson = json_encode($rows, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $categoryFilter = $filters['category'] !== '' ? $filters['category'] : 'All Categories';
+        $statusFilter = $filters['status'] !== '' ? ucfirst($filters['status']) : 'All';
+        $candidateCount = count($candidatesByKey);
+        $pickCount = min(5, $candidateCount);
+
+        return <<<PROMPT
+You are a senior social media performance analyst for ICA Edu Skills (job-guarantee career courses in Accounts, Finance, Tally Prime, GST, SAP FICO, and Banking targeting B.Com graduates, job seekers, and franchise inquiries across India).
+
+ACTIVE FILTER CONTEXT:
+- Social Platform: {$platformName}
+- Date Range: {$dateRangeLabel}
+- Category Filter: {$categoryFilter}
+- Status Filter: {$statusFilter}
+- Candidate Posts Evaluated: {$candidateCount}
+
+EVALUATION GOAL:
+Analyze the posts below from this exact date range and decide the TOP {$pickCount} performing posts. Weigh:
+1. Business & lead value (CTR %, Link Clicks, Saves/Shares, Conversion-oriented topics like admissions/placements/batches).
+2. Engagement efficiency (Engagement Rate %, Likes + Comments + Shares + Saves relative to Impressions & Reach).
+3. Overall visibility (Impressions, Reach, Video Views) and publishing readiness.
+
+CANDIDATE POSTS (JSON):
+{$postsJson}
+
+INSTRUCTIONS:
+- Pick ONLY from the exact `post_key` values listed above. Never invent or alter a `post_key`.
+- Rank the best {$pickCount} post(s) from rank 1 (strongest) downwards.
+- Return ONLY valid JSON matching this exact schema (no markdown commentary outside JSON):
+{
+  "analysis_summary": "2-3 crisp sentences summarizing the standout winners and metric patterns in this date range.",
+  "top_posts": [
+    {
+      "post_key": "exact post_key from input",
+      "rank": 1,
+      "score": 92,
+      "verdict_badge": "Short 2-4 word highlight e.g. Highest CTR Winner / Lead Magnet / High Engagement",
+      "ai_reason": "1-2 concise sentences citing exact metrics and why this post performed best."
+    }
+  ]
+}
+PROMPT;
+    }
+
+    /**
+     * Decode AI top-performing-post decisions and hydrate full post details strictly from candidate records.
+     */
+    protected function parseAiTopPostsResponse(string $rawText, array $candidatesByKey): array
+    {
+        $decoded = $this->decodeAiJsonPayload($rawText);
+        if (!is_array($decoded) || empty($decoded['top_posts']) || !is_array($decoded['top_posts'])) {
+            throw new \RuntimeException('AI returned an unexpected format while selecting top performing posts. Please try again.');
+        }
+
+        $selected = [];
+        $seenKeys = [];
+
+        foreach ($decoded['top_posts'] as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $key = trim((string) ($entry['post_key'] ?? ''));
+            if ($key === '' || !isset($candidatesByKey[$key]) || isset($seenKeys[$key])) {
+                continue;
+            }
+            $seenKeys[$key] = true;
+            $item = $candidatesByKey[$key];
+
+            $rawUrl = trim((string) ($item->external_post_url ?? ''));
+            $safeUrl = '';
+            if ($rawUrl !== '' && filter_var($rawUrl, FILTER_VALIDATE_URL)) {
+                $scheme = strtolower((string) parse_url($rawUrl, PHP_URL_SCHEME));
+                if (in_array($scheme, ['http', 'https'], true)) {
+                    $safeUrl = $rawUrl;
+                }
+            }
+
+            $score = (int) ($entry['score'] ?? 0);
+            if ($score < 1 || $score > 100) {
+                $score = max(1, min(100, $score));
+            }
+
+            $selected[] = [
+                'rank'                => count($selected) + 1,
+                'post_key'            => $key,
+                'score'               => $score,
+                'verdict_badge'       => trim((string) ($entry['verdict_badge'] ?? 'AI Top Pick')),
+                'ai_reason'           => trim((string) ($entry['ai_reason'] ?? '')),
+                'topic'               => $item->topic,
+                'platform_label'      => $item->platform_label,
+                'category'            => $item->category,
+                'status'              => $item->status,
+                'post_date_formatted' => $item->post_date ? $item->post_date->format('d M Y, H:i') : 'Unscheduled',
+                'impressions'         => $item->impressions,
+                'reach'               => $item->reach,
+                'likes'               => $item->likes,
+                'comments'            => $item->comments,
+                'shares'              => $item->shares,
+                'saves'               => $item->saves,
+                'engagements'         => $item->engagements,
+                'engagement_rate'     => $item->engagement_rate,
+                'clicks'              => $item->clicks,
+                'ctr'                 => $item->ctr,
+                'video_views'         => $item->video_views,
+                'external_post_url'   => $safeUrl,
+                'edit_url'            => $item->edit_url ?? '',
+            ];
+
+            if (count($selected) >= 5) {
+                break;
+            }
+        }
+
+        if (empty($selected)) {
+            throw new \RuntimeException('AI could not match any valid posts from the filtered date range. Please try again.');
+        }
+
+        return [
+            'analysis_summary' => trim((string) ($decoded['analysis_summary'] ?? '')),
+            'top_posts'        => $selected,
+        ];
+    }
+
+    /**
+     * Strip optional Markdown fences and decode a JSON object from an AI completion string.
+     */
+    protected function decodeAiJsonPayload(string $rawText): ?array
+    {
+        $clean = trim($rawText);
+        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/i', $clean, $matches)) {
+            $clean = trim($matches[1]);
+        }
+
+        $decoded = json_decode($clean, true);
+        if (!is_array($decoded)) {
+            $start = strpos($clean, '{');
+            $end = strrpos($clean, '}');
+            if ($start !== false && $end !== false && $end > $start) {
+                $decoded = json_decode(substr($clean, $start, $end - $start + 1), true);
+            }
+        }
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
      * Retrieve normalized social account config from settings and token storage.
      */
     protected function getSocialAccountConfig(string $platform): array
@@ -975,6 +2573,48 @@ class PostSchedulerController extends Controller
     }
 
     /**
+     * Attempt to resolve the linked Instagram Business Account ID from a Page ID, Facebook Page list, or Meta Businesses.
+     */
+    protected function resolveInstagramBusinessAccountId(string $accessToken, string $savedAccountId = '', string $fbPageHintId = ''): string
+    {
+        // A. Check if the saved account ID or Facebook Page hint ID is a Facebook Page holding instagram_business_account
+        $candidatePageIds = array_values(array_unique(array_filter([
+            trim($savedAccountId),
+            trim($fbPageHintId),
+        ], fn ($v) => $v !== '' && strtolower($v) !== 'me')));
+
+        foreach ($candidatePageIds as $pageId) {
+            $pageRes = Http::withoutVerifying()->timeout(12)->get("https://graph.facebook.com/v19.0/{$pageId}", [
+                'fields'       => 'instagram_business_account{id,username},connected_instagram_account{id,username}',
+                'access_token' => $accessToken,
+            ]);
+            if ($pageRes->successful()) {
+                $d = $pageRes->json() ?? [];
+                $igId = (string) ($d['instagram_business_account']['id'] ?? ($d['connected_instagram_account']['id'] ?? ''));
+                if ($igId !== '') {
+                    return $igId;
+                }
+            }
+        }
+
+        // B. Inspect Pages managed by the authorized Meta user via me/accounts
+        $accRes = Http::withoutVerifying()->timeout(12)->get('https://graph.facebook.com/v19.0/me/accounts', [
+            'fields'       => 'id,name,instagram_business_account{id,username},connected_instagram_account{id,username}',
+            'access_token' => $accessToken,
+        ]);
+        if ($accRes->successful()) {
+            foreach ($accRes->json()['data'] ?? [] as $page) {
+                $igId = (string) ($page['instagram_business_account']['id'] ?? ($page['connected_instagram_account']['id'] ?? ''));
+                if ($igId !== '') {
+                    return $igId;
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * Fetch basic account profile info using a platform access token.
      */
     protected function fetchSocialProfile(string $platform, string $accessToken): array
@@ -985,6 +2625,55 @@ class PostSchedulerController extends Controller
         }
 
         try {
+            if ($platform === 'instagram') {
+                $accRes = Http::withoutVerifying()->timeout(12)->get('https://graph.facebook.com/v19.0/me/accounts', [
+                    'fields'       => 'id,name,instagram_business_account{id,username},connected_instagram_account{id,username}',
+                    'access_token' => $accessToken,
+                ]);
+                if ($accRes->successful()) {
+                    foreach ($accRes->json()['data'] ?? [] as $page) {
+                        $ig = $page['instagram_business_account'] ?? ($page['connected_instagram_account'] ?? null);
+                        if (!empty($ig['id'])) {
+                            return [
+                                'id'   => (string) $ig['id'],
+                                'name' => !empty($ig['username']) ? '@' . $ig['username'] : ($page['name'] ?? ''),
+                            ];
+                        }
+                    }
+                }
+
+                // Try Instagram Graph API host if token uses Instagram User Login
+                $igMeRes = Http::withoutVerifying()->timeout(12)->get('https://graph.instagram.com/v19.0/me', [
+                    'fields'       => 'user_id,username',
+                    'access_token' => $accessToken,
+                ]);
+                if ($igMeRes->successful()) {
+                    $igMe = $igMeRes->json() ?? [];
+                    if (!empty($igMe['user_id']) || !empty($igMe['id'])) {
+                        return [
+                            'id'   => (string) ($igMe['user_id'] ?? $igMe['id']),
+                            'name' => !empty($igMe['username']) ? '@' . $igMe['username'] : '',
+                        ];
+                    }
+                }
+            }
+
+            if ($platform === 'facebook') {
+                $accRes = Http::withoutVerifying()->timeout(12)->get('https://graph.facebook.com/v19.0/me/accounts', [
+                    'fields'       => 'id,name',
+                    'access_token' => $accessToken,
+                ]);
+                if ($accRes->successful()) {
+                    $firstPage = $accRes->json()['data'][0] ?? null;
+                    if (!empty($firstPage['id'])) {
+                        return [
+                            'id'   => (string) $firstPage['id'],
+                            'name' => (string) ($firstPage['name'] ?? ''),
+                        ];
+                    }
+                }
+            }
+
             $res = Http::withoutVerifying()
                 ->timeout(12)
                 ->withToken($accessToken)
@@ -1295,14 +2984,39 @@ class PostSchedulerController extends Controller
         }
 
         // Apply remaining in-memory filters (search + GMB status normalization)
-        $filtered = $items->filter(function ($item) use ($filters) {
+        $filtered = $this->applyInMemoryAnalysisFilters($items, $filters);
+
+        // Apply sorting
+        $allowedSort = ['post_date', 'impressions', 'reach', 'engagements', 'engagement_rate', 'clicks', 'ctr'];
+        $sortBy = in_array($filters['sort_by'], $allowedSort, true) ? $filters['sort_by'] : 'post_date';
+        $descending = $filters['sort_dir'] === 'desc';
+
+        return $filtered->sortBy(function ($item) use ($sortBy) {
+            if ($sortBy === 'post_date') {
+                return $item->post_date ? $item->post_date->timestamp : 0;
+            }
+            return $item->{$sortBy} ?? 0;
+        }, SORT_REGULAR, $descending)->values();
+    }
+
+    /**
+     * Filter an analysis post collection consistently across DB and live social API results.
+     */
+    protected function applyInMemoryAnalysisFilters($items, array $filters)
+    {
+        $categoryFilter = trim((string) ($filters['category'] ?? ''));
+        if (strtolower($categoryFilter) === 'all') {
+            $categoryFilter = '';
+        }
+
+        return $items->filter(function ($item) use ($filters, $categoryFilter) {
             if ($item->platform_key !== $filters['platform']) {
                 return false;
             }
-            if ($filters['category'] !== '' && strcasecmp($item->category, $filters['category']) !== 0) {
+            if ($categoryFilter !== '' && strcasecmp($item->category, $categoryFilter) !== 0) {
                 return false;
             }
-            if ($filters['status'] !== '' && $filters['status'] !== 'all' && $item->status !== $filters['status']) {
+            if (($filters['status'] ?? 'all') !== '' && $filters['status'] !== 'all' && $item->status !== $filters['status']) {
                 return false;
             }
             if (!empty($filters['date_from'])) {
@@ -1315,7 +3029,7 @@ class PostSchedulerController extends Controller
                     return false;
                 }
             }
-            if ($filters['search'] !== '') {
+            if (($filters['search'] ?? '') !== '') {
                 $needle = mb_strtolower($filters['search']);
                 $haystack = mb_strtolower(implode(' ', [
                     $item->topic,
@@ -1330,19 +3044,7 @@ class PostSchedulerController extends Controller
                 }
             }
             return true;
-        });
-
-        // Apply sorting
-        $allowedSort = ['post_date', 'impressions', 'reach', 'engagements', 'engagement_rate', 'clicks', 'ctr'];
-        $sortBy = in_array($filters['sort_by'], $allowedSort, true) ? $filters['sort_by'] : 'post_date';
-        $descending = $filters['sort_dir'] === 'desc';
-
-        return $filtered->sortBy(function ($item) use ($sortBy) {
-            if ($sortBy === 'post_date') {
-                return $item->post_date ? $item->post_date->timestamp : 0;
-            }
-            return $item->{$sortBy} ?? 0;
-        }, SORT_REGULAR, $descending)->values();
+        })->values();
     }
 
     /**
@@ -1660,12 +3362,12 @@ class PostSchedulerController extends Controller
     protected function getPlatformTypeAliases(string $platform): array
     {
         return match ($platform) {
-            'twitter'   => ['twitter', 'x'],
-            'facebook'  => ['facebook', 'fb'],
-            'instagram' => ['instagram', 'ig'],
-            'linkedin'  => ['linkedin'],
-            'youtube'   => ['youtube', 'yt'],
-            'pinterest' => ['pinterest'],
+            'twitter'   => ['twitter', 'x', 'x (twitter)'],
+            'facebook'  => ['facebook', 'fb', 'facebook page'],
+            'instagram' => ['instagram', 'ig', 'instagram business', 'instagram reel', 'instagram reels', 'reels'],
+            'linkedin'  => ['linkedin', 'linkedin page', 'linkedin profile', 'linkedin page / profile'],
+            'youtube'   => ['youtube', 'yt', 'youtube channel', 'youtube shorts'],
+            'pinterest' => ['pinterest', 'pinterest business'],
             'gmb'       => ['gmb', 'google', 'google business', 'google business profile'],
             default     => [$platform],
         };

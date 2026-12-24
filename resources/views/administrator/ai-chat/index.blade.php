@@ -291,6 +291,66 @@
         border-top: 1px solid #f0f2f6;
         border-radius: 0 0 14px 14px;
     }
+    .ai-msg-sources {
+        margin-top: 0.7rem;
+        padding-top: 0.55rem;
+        border-top: 1px dashed #e2e6ee;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.38rem;
+    }
+    .ai-sources-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #697a8d;
+        margin-right: 0.25rem;
+    }
+    .ai-source-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        max-width: 280px;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #d9dee3;
+        color: #4b5563;
+        font-size: 0.74rem;
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+    .ai-source-chip:hover {
+        border-color: #696cff;
+        color: #696cff;
+        background: #f4f4ff;
+    }
+    .ai-source-chip span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ai-web-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.24rem 0.6rem;
+        border-radius: 6px;
+        border: 1px solid #d9dee3;
+        background: #fafbfd;
+        font-size: 0.78rem;
+        color: #566a7f;
+        cursor: pointer;
+        user-select: none;
+    }
+    .ai-web-toggle:has(input:checked) {
+        border-color: #696cff;
+        background: #f4f4ff;
+        color: #5f61e6;
+        font-weight: 600;
+    }
     @media (max-width: 991.98px) {
         .ai-chat-shell {
             position: relative;
@@ -441,6 +501,26 @@
                                 @endif
 
                                 <div class="ai-msg-text" data-raw="{{ $msg->content }}">{{ $msg->content }}</div>
+
+                                @if ($msg->role === 'assistant' && !empty($msg->sources) && is_array($msg->sources))
+                                    <div class="ai-msg-sources">
+                                        <span class="ai-sources-label"><i class="bx bx-globe me-1"></i>Sources</span>
+                                        @foreach ($msg->sources as $src)
+                                            @php
+                                                $srcUrl = is_array($src) ? trim((string) ($src['url'] ?? '')) : '';
+                                                $srcTitle = is_array($src) ? trim((string) ($src['title'] ?? ($src['source'] ?? $srcUrl))) : '';
+                                                $srcName = is_array($src) ? trim((string) ($src['source'] ?? '')) : '';
+                                                $isSafeUrl = preg_match('/^https?:\/\//i', $srcUrl) === 1;
+                                            @endphp
+                                            @if ($isSafeUrl)
+                                                <a href="{{ $srcUrl }}" target="_blank" rel="noopener noreferrer" class="ai-source-chip" title="{{ $srcTitle }}{{ $srcName !== '' ? ' (' . $srcName . ')' : '' }}">
+                                                    <i class="bx bx-link-external"></i>
+                                                    <span>{{ $srcTitle !== '' ? $srcTitle : $srcUrl }}</span>
+                                                </a>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
 
                             @if ($isUser)
@@ -527,6 +607,12 @@
                                 <i class="bx bx-image-add me-1"></i> Upload Image
                             </button>
 
+                            <label class="ai-web-toggle mb-0" for="webSearchToggle" title="Search the web, fetch live global news RSS, and read pasted URLs before answering">
+                                <input class="form-check-input m-0" type="checkbox" id="webSearchToggle" name="web_search" value="1" checked>
+                                <i class="bx bx-globe"></i>
+                                <span>Live Web &amp; News</span>
+                            </label>
+
                             <select id="aiModelSelect" name="model_key" class="form-select form-select-sm" style="width: auto; min-width: 245px;">
                                 @foreach ($modelGroups as $group)
                                     <optgroup label="{{ $group['name'] }}{{ $group['connected'] ? '' : ' (Not Connected)' }}">
@@ -569,6 +655,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const sessionUuidInput = document.getElementById('sessionUuidInput');
     const promptInput = document.getElementById('chatPromptInput');
     const modelSelect = document.getElementById('aiModelSelect');
+    const webSearchToggle = document.getElementById('webSearchToggle');
     const sendBtn = document.getElementById('sendChatBtn');
     const errorAlert = document.getElementById('chatErrorAlert');
     const form = document.getElementById('aiChatComposerForm');
@@ -603,6 +690,11 @@ document.addEventListener('DOMContentLoaded', function () {
         // Bold **...** and italic *...*
         escaped = escaped.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
         escaped = escaped.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+        // Safe HTTP(S) markdown links [label](url)
+        escaped = escaped.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s<]+?)\)/g, function (_, label, url) {
+            const cleanUrl = url.replace(/(&quot;|&#39;|&lt;|&gt;)+$/g, '');
+            return '<a href="' + cleanUrl + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+        });
         // Newlines outside pre
         return escaped.replace(/\n/g, '<br>');
     }
@@ -744,6 +836,45 @@ document.addEventListener('DOMContentLoaded', function () {
             ? escapeHtml(msg.content || '').replace(/\n/g, '<br>')
             : formatAiTextSafe(msg.content || '');
         bubble.appendChild(textDiv);
+
+        if (!isUser && Array.isArray(msg.sources) && msg.sources.length > 0) {
+            const safeSources = msg.sources.filter(function (src) {
+                return src && typeof src.url === 'string' && /^https?:\/\//i.test(src.url.trim());
+            });
+            if (safeSources.length > 0) {
+                const sourcesWrap = document.createElement('div');
+                sourcesWrap.className = 'ai-msg-sources';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'ai-sources-label';
+                labelSpan.innerHTML = '<i class="bx bx-globe me-1"></i>Sources';
+                sourcesWrap.appendChild(labelSpan);
+
+                safeSources.forEach(function (src) {
+                    const url = src.url.trim();
+                    const title = (src.title || src.source || url).trim();
+                    const sourceName = (src.source || '').trim();
+
+                    const chip = document.createElement('a');
+                    chip.href = url;
+                    chip.target = '_blank';
+                    chip.rel = 'noopener noreferrer';
+                    chip.className = 'ai-source-chip';
+                    chip.title = sourceName ? (title + ' (' + sourceName + ')') : title;
+
+                    const icon = document.createElement('i');
+                    icon.className = 'bx bx-link-external';
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = title || url;
+
+                    chip.appendChild(icon);
+                    chip.appendChild(textSpan);
+                    sourcesWrap.appendChild(chip);
+                });
+
+                bubble.appendChild(sourcesWrap);
+            }
+        }
 
         if (isUser) {
             row.appendChild(bubble);
@@ -998,12 +1129,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (welcome) welcome.remove();
 
         // Append optimistic typing indicator
+        const useWebSearch = !webSearchToggle || webSearchToggle.checked;
         const typingRow = document.createElement('div');
         typingRow.className = 'ai-msg-row assistant';
         typingRow.id = 'aiTypingIndicator';
         typingRow.innerHTML = `
             <div class="ai-msg-avatar bg-label-primary text-primary"><i class="bx bx-bot"></i></div>
-            <div class="ai-msg-bubble text-muted"><i class="bx bx-dots-horizontal-rounded bx-flashing me-1"></i> Generating response...</div>
+            <div class="ai-msg-bubble text-muted"><i class="bx bx-dots-horizontal-rounded bx-flashing me-1"></i> ${useWebSearch ? 'Searching live web & generating response...' : 'Generating response...'}</div>
         `;
         messagesContainer.appendChild(typingRow);
         scrollToBottom();
@@ -1013,6 +1145,7 @@ document.addEventListener('DOMContentLoaded', function () {
             fd.append('session_uuid', sessionUuidInput.value || '');
             fd.append('model_key', selectedModel);
             fd.append('message', text);
+            fd.append('web_search', useWebSearch ? '1' : '0');
             pendingFiles.forEach(function (file) {
                 fd.append('images[]', file);
             });

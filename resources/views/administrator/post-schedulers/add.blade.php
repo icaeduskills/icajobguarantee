@@ -48,7 +48,7 @@
 								</label>
 								<input type="text" class="form-control" name="topic" id="topic" 
 								       placeholder="e.g. CIA Course Admissions & Placement Support" 
-								       value="{{ old('topic') }}" required>
+								       value="{{ old('topic', request('topic')) }}" required>
 							</div>
 
 							<!-- Category & Type in 1 row -->
@@ -57,7 +57,7 @@
 									<label for="category" class="form-label fw-semibold">Category</label>
 									<input type="text" class="form-control" name="category" id="category" 
 									       placeholder="e.g. Admissions, Placements" 
-									       value="{{ old('category') }}" list="categoryList">
+									       value="{{ old('category', request('category')) }}" list="categoryList">
 									<datalist id="categoryList">
 										<option value="Admissions">
 										<option value="Placements">
@@ -71,7 +71,7 @@
 								<div class="col-md-6">
 									<label for="type" class="form-label fw-semibold">Type / Social Channel</label>
 									@php
-										$selectedType = old('type');
+										$selectedType = old('type', request('type'));
 										$typeOptions = $platformOptions ?? [
 											['value' => 'Blog', 'label' => 'Blog', 'status' => ''],
 											['value' => 'Facebook', 'label' => 'Facebook Page', 'status' => ''],
@@ -132,7 +132,7 @@
 									<label for="primary_keyword" class="form-label fw-semibold">Primary Keyword</label>
 									<input type="text" class="form-control" name="primary_keyword" id="primary_keyword" 
 									       placeholder="e.g. best accounting institute" 
-									       value="{{ old('primary_keyword') }}">
+									       value="{{ old('primary_keyword', request('primary_keyword')) }}">
 								</div>
 								<div class="col-md-6">
 									<label for="secondary_keyword" class="form-label fw-semibold">Secondary Keyword</label>
@@ -146,7 +146,7 @@
 								<label for="competitor_url" class="form-label fw-semibold">Competitor Reference URL</label>
 								<input type="url" class="form-control" name="competitor_url" id="competitor_url" 
 								       placeholder="https://competitor.com/sample-post" 
-								       value="{{ old('competitor_url') }}">
+								       value="{{ old('competitor_url', request('competitor_url')) }}">
 							</div>
 						</div>
 					</div>
@@ -186,7 +186,7 @@
 							<div class="mb-3">
 								<label for="hashtags" class="form-label fw-semibold">Hashtags</label>
 								<textarea class="form-control" name="hashtags" id="hashtags" rows="2" 
-								          placeholder="#AccountingJobs #TallyPrime #ICAJobGuarantee #GSTCourse">{{ old('hashtags') }}</textarea>
+								          placeholder="#AccountingJobs #TallyPrime #ICAJobGuarantee #GSTCourse">{{ old('hashtags', request('hashtags')) }}</textarea>
 							</div>
 
 							<!-- Pain Points -->
@@ -214,7 +214,7 @@
 								<div class="col-md-6">
 									<label for="instruction" class="form-label fw-semibold">Instructions / Guidelines</label>
 									<textarea class="form-control" name="instruction" id="instruction" rows="4" 
-									          placeholder="Specific brand guidelines, tone of voice, call to action placement...">{{ old('instruction') }}</textarea>
+									          placeholder="Specific brand guidelines, tone of voice, call to action placement...">{{ old('instruction', request('instruction')) }}</textarea>
 								</div>
 								<div class="col-12">
 									<label for="settings" class="form-label fw-semibold">Settings (JSON / Custom Metadata)</label>

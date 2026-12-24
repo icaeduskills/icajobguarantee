@@ -16,12 +16,14 @@ class AiChatMessage extends Model
         'role',
         'content',
         'images',
+        'sources',
         'provider',
         'model',
     ];
 
     protected $casts = [
-        'images' => 'array',
+        'images'  => 'array',
+        'sources' => 'array',
     ];
 
     public function session()

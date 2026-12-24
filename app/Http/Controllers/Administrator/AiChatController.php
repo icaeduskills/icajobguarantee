@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Administrator;
 use App\Http\Controllers\Controller;
 use App\Models\AiChatMessage;
 use App\Models\AiChatSession;
+use App\Services\AiWebSearchService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -124,9 +124,14 @@ class AiChatController extends Controller
             'session_uuid' => 'nullable|string|max:100',
             'model_key'    => 'required|string|max:180',
             'message'      => 'nullable|string|max:30000',
+            'web_search'   => 'nullable',
             'images'       => 'nullable|array|max:4',
             'images.*'     => 'image|mimes:jpeg,jpg,png,gif,webp|max:5120',
         ]);
+
+        $webSearchEnabled = $request->has('web_search')
+            ? $request->boolean('web_search')
+            : true;
 
         $messageText = trim((string) ($validated['message'] ?? ''));
         $uploadedFiles = $request->file('images', []);
@@ -171,15 +176,29 @@ class AiChatController extends Controller
         $savedImages = $this->storeUploadedImages($uploadedFiles);
         $promptForAi = $messageText !== '' ? $messageText : 'Please analyze the attached image(s) carefully.';
 
+        $webService = new AiWebSearchService();
+        $prefetchedSources = [];
+        $liveWebContext = '';
+        if ($webSearchEnabled) {
+            $gathered = $webService->gatherLiveWebContext($promptForAi);
+            $liveWebContext = $gathered['context'];
+            $prefetchedSources = $gathered['sources'];
+        }
+
         try {
-            $assistantReply = $this->dispatchAiCompletion(
+            $aiResult = $this->dispatchAiCompletion(
+                $webService,
                 $provider,
                 $model,
                 $providerStates[$provider],
                 $historyMessages,
                 $promptForAi,
-                $savedImages
+                $savedImages,
+                $webSearchEnabled,
+                $liveWebContext
             );
+            $assistantReply = $aiResult['text'] !== '' ? $aiResult['text'] : 'No response returned.';
+            $finalSources = $webService->dedupeSources($aiResult['sources'] ?? [], $prefetchedSources);
         } catch (\Throwable $e) {
             $this->deleteStoredImages($savedImages);
             return response()->json([
@@ -212,6 +231,7 @@ class AiChatController extends Controller
             'role'       => 'user',
             'content'    => $messageText,
             'images'     => $savedImages,
+            'sources'    => [],
             'provider'   => $provider,
             'model'      => $model,
         ]);
@@ -221,6 +241,7 @@ class AiChatController extends Controller
             'role'       => 'assistant',
             'content'    => $assistantReply,
             'images'     => [],
+            'sources'    => $finalSources,
             'provider'   => $provider,
             'model'      => $model,
         ]);
@@ -377,24 +398,52 @@ class AiChatController extends Controller
     }
 
     protected function dispatchAiCompletion(
+        AiWebSearchService $webService,
         string $provider,
         string $model,
         array $providerState,
         $historyMessages,
         string $promptText,
-        array $newImages
-    ): string {
+        array $newImages,
+        bool $webSearchEnabled,
+        string $liveWebContext
+    ): array {
         $systemPrompt = 'You are a helpful, clear, and accurate AI assistant inside an admin dashboard. Give practical, well-structured responses using concise formatting.';
+        if ($webSearchEnabled) {
+            $systemPrompt .= ' Use live web search and any fetched news/article context provided to give up-to-date answers with accurate facts and dates.';
+        }
+        if ($liveWebContext !== '') {
+            $systemPrompt .= "\n\n" . $liveWebContext;
+        }
 
         return match ($provider) {
-            'claude' => $this->callClaudeChat($providerState['api_key'], $model, $systemPrompt, $historyMessages, $promptText, $newImages),
-            'gemini' => $this->callGeminiChat($providerState['api_key'], $model, $systemPrompt, $historyMessages, $promptText, $newImages),
-            'openai' => $this->callOpenAiChat($providerState['api_key'], $providerState['organization_id'], $model, $systemPrompt, $historyMessages, $promptText, $newImages),
+            'claude' => $webService->callClaude(
+                $providerState['api_key'],
+                $model,
+                $systemPrompt,
+                $this->buildClaudeMessages($historyMessages, $promptText, $newImages),
+                $webSearchEnabled
+            ),
+            'gemini' => $webService->callGemini(
+                $providerState['api_key'],
+                $model,
+                $systemPrompt,
+                $this->buildGeminiContents($historyMessages, $promptText, $newImages),
+                $webSearchEnabled
+            ),
+            'openai' => $webService->callOpenAi(
+                $providerState['api_key'],
+                $providerState['organization_id'],
+                $model,
+                $systemPrompt,
+                $this->buildOpenAiMessages($historyMessages, $promptText, $newImages),
+                $webSearchEnabled
+            ),
             default  => throw new \RuntimeException('Unsupported AI provider selected.'),
         };
     }
 
-    protected function callClaudeChat(string $apiKey, string $model, string $systemPrompt, $historyMessages, string $promptText, array $newImages): string
+    protected function buildClaudeMessages($historyMessages, string $promptText, array $newImages): array
     {
         $messages = [];
 
@@ -445,26 +494,10 @@ class AiChatController extends Controller
             'content' => count($currentParts) === 1 ? $promptText : $currentParts,
         ];
 
-        $res = Http::withoutVerifying()->timeout(45)->withHeaders([
-            'x-api-key'         => $apiKey,
-            'anthropic-version' => '2023-06-01',
-            'content-type'      => 'application/json',
-        ])->post('https://api.anthropic.com/v1/messages', [
-            'model'      => $model,
-            'max_tokens' => 4096,
-            'system'     => $systemPrompt,
-            'messages'   => $messages,
-        ]);
-
-        $json = $res->json() ?? [];
-        if (!$res->successful()) {
-            throw new \RuntimeException($json['error']['message'] ?? ('HTTP ' . $res->status()));
-        }
-
-        return trim((string) ($json['content'][0]['text'] ?? 'No response returned.'));
+        return $messages;
     }
 
-    protected function callGeminiChat(string $apiKey, string $model, string $systemPrompt, $historyMessages, string $promptText, array $newImages): string
+    protected function buildGeminiContents($historyMessages, string $promptText, array $newImages): array
     {
         $contents = [];
 
@@ -511,30 +544,12 @@ class AiChatController extends Controller
             'parts' => $currentParts,
         ];
 
-        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
-        $res = Http::withoutVerifying()->timeout(45)->withHeaders([
-            'x-goog-api-key' => $apiKey,
-            'content-type'   => 'application/json',
-        ])->post($url, [
-            'systemInstruction' => [
-                'parts' => [['text' => $systemPrompt]],
-            ],
-            'contents' => $contents,
-        ]);
-
-        $json = $res->json() ?? [];
-        if (!$res->successful()) {
-            throw new \RuntimeException($json['error']['message'] ?? ('HTTP ' . $res->status()));
-        }
-
-        return trim((string) ($json['candidates'][0]['content']['parts'][0]['text'] ?? 'No response returned.'));
+        return $contents;
     }
 
-    protected function callOpenAiChat(string $apiKey, string $orgId, string $model, string $systemPrompt, $historyMessages, string $promptText, array $newImages): string
+    protected function buildOpenAiMessages($historyMessages, string $promptText, array $newImages): array
     {
-        $messages = [
-            ['role' => 'system', 'content' => $systemPrompt],
-        ];
+        $messages = [];
 
         foreach ($historyMessages as $hist) {
             $role = $hist->role === 'assistant' ? 'assistant' : 'user';
@@ -574,24 +589,7 @@ class AiChatController extends Controller
             $messages[] = ['role' => 'user', 'content' => $promptText];
         }
 
-        $headers = ['Authorization' => 'Bearer ' . $apiKey];
-        if ($orgId !== '') {
-            $headers['OpenAI-Organization'] = $orgId;
-        }
-
-        $res = Http::withoutVerifying()->timeout(45)->withHeaders($headers)
-            ->post('https://api.openai.com/v1/chat/completions', [
-                'model'                 => $model,
-                'max_completion_tokens' => 4096,
-                'messages'              => $messages,
-            ]);
-
-        $json = $res->json() ?? [];
-        if (!$res->successful()) {
-            throw new \RuntimeException($json['error']['message'] ?? ('HTTP ' . $res->status()));
-        }
-
-        return trim((string) ($json['choices'][0]['message']['content'] ?? 'No response returned.'));
+        return $messages;
     }
 
     protected function storeUploadedImages(array $files): array
@@ -685,6 +683,7 @@ class AiChatController extends Controller
             'role'          => $message->role,
             'content'       => $message->content ?? '',
             'images'        => $images,
+            'sources'       => is_array($message->sources) ? $message->sources : [],
             'provider'      => $message->provider,
             'provider_name' => $providerMeta['name'] ?? ucfirst((string) $message->provider),
             'model'         => $message->model,
@@ -714,9 +713,14 @@ class AiChatController extends Controller
                 $table->string('role', 20);
                 $table->longText('content')->nullable();
                 $table->text('images')->nullable();
+                $table->text('sources')->nullable();
                 $table->string('provider', 50)->nullable();
                 $table->string('model', 120)->nullable();
                 $table->timestamps();
+            });
+        } elseif (!Schema::hasColumn('ai_chat_messages', 'sources')) {
+            Schema::table('ai_chat_messages', function (Blueprint $table) {
+                $table->text('sources')->nullable();
             });
         }
     }

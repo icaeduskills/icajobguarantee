@@ -227,6 +227,9 @@ Route::group(['prefix' => 'administrator', 'namespace' => 'Admin'], function () 
         Route::get('/post-scheduler/analysis', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'analysis'])->name('admin-add-post-analysis');
         Route::post('/post-scheduler/analysis/metrics', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'updateMetrics'])->name('admin-post-scheduler-metrics');
         Route::post('/post-scheduler/analysis/sync', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'syncAnalytics'])->name('admin-post-scheduler-sync');
+        Route::post('/post-scheduler/analysis/fetch-top-posts', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'fetchAiTopPosts'])->name('admin-post-scheduler-analysis-fetch');
+        Route::get('/post-scheduler/competitor-analysis', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'competitorAnalysis'])->name('admin-post-scheduler-competitor-analysis');
+        Route::post('/post-scheduler/competitor-analysis/analyze', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'runCompetitorAnalysis'])->name('admin-post-scheduler-competitor-analyze');
         Route::get('/post-scheduler/settings', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'settings'])->name('admin-post-scheduler-settings');
         Route::post('/post-scheduler/settings/save', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'saveSettings'])->name('admin-post-scheduler-settings-save');
         Route::get('/post-scheduler/settings/connect/{platform}', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'connectSocial'])->name('admin-post-scheduler-connect');

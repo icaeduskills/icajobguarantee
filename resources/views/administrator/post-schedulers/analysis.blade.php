@@ -245,13 +245,77 @@
                     </div>
 
                     <div class="col-md-2 col-sm-6 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill">
                             <i class="bx bx-filter-alt me-1"></i> Apply
                         </button>
-                        <a href="{{ route('admin-add-post-analysis') }}" class="btn btn-outline-secondary btn-sm w-100">
+                        <a href="{{ route('admin-add-post-analysis') }}" class="btn btn-outline-secondary btn-sm">
                             Reset
                         </a>
                     </div>
+
+                    <!-- Platform-Specific AI Top Performing Posts Fetch Row (no full page reload) -->
+                    <div class="col-12 border-top pt-3 mt-3">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-3 col-sm-6">
+                                <label for="fetch_platform" class="form-label mb-1 fw-semibold">
+                                    <i class="bx bx-share-alt text-success me-1"></i>Fetch Platform
+                                </label>
+                                <select id="fetch_platform" class="form-select form-select-sm border-success">
+                                    @foreach($availablePlatforms as $pKey => $pLabel)
+                                        @php
+                                            $pMetaStatus = $fetchPlatformStatusMap[$pKey] ?? null;
+                                            $pConnected = !empty($pMetaStatus['connected']);
+                                        @endphp
+                                        <option value="{{ $pKey }}" {{ $activePlatformKey === $pKey ? 'selected' : '' }}>
+                                            {{ $pLabel }}{{ $pConnected ? ' (Connected)' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 col-sm-6">
+                                <label for="analysis_ai_provider" class="form-label mb-1 fw-semibold">
+                                    <i class="bx bx-bot text-primary me-1"></i>AI Model (Top Posts)
+                                </label>
+                                <select id="analysis_ai_provider" name="ai_provider" class="form-select form-select-sm border-info">
+                                    <option value="auto">Auto — Connected Default AI</option>
+                                    @foreach(($aiProviders ?? []) as $aiKey => $aiInfo)
+                                        <option value="{{ $aiKey }}" {{ !empty($aiInfo['connected']) ? '' : 'disabled' }}>
+                                            {{ $aiInfo['name'] }} ({{ $aiInfo['model'] }}){{ !empty($aiInfo['connected']) ? '' : ' — Not Connected' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-2 col-sm-6">
+                                <button type="button"
+                                        id="fetchAiTopPostsBtn"
+                                        class="btn btn-success btn-sm w-100 fw-semibold"
+                                        {{ !empty($hasConnectedAi) ? '' : 'disabled' }}
+                                        title="Fetch filtered posts in this date range strictly for the selected Fetch Platform and let AI decide top performing posts">
+                                    <i class="bx bx-bot me-1"></i> Fetch
+                                </button>
+                            </div>
+
+                            <div class="col-md-3 col-sm-6 d-flex align-items-center">
+                                <small class="text-muted d-flex flex-wrap align-items-center gap-2">
+                                    <span id="fetchPlatformStatusBadge" class="badge {{ !empty($selectedPlatformAccount['is_connected']) ? 'bg-label-success' : 'bg-label-secondary' }}">
+                                        {{ $activePlatformName }} Live API {{ !empty($selectedPlatformAccount['is_connected']) ? 'Connected' : 'Not Connected' }}
+                                    </span>
+                                    <a id="fetchPlatformConnectLink"
+                                       href="{{ route('admin-post-scheduler-settings') }}"
+                                       class="text-decoration-underline {{ !empty($selectedPlatformAccount['is_connected']) ? 'd-none' : '' }}">
+                                        Connect Social Account
+                                    </a>
+                                    @if(empty($hasConnectedAi))
+                                        <span class="text-warning fw-semibold">No AI API connected.</span>
+                                        <a href="{{ route('admin-settings') }}#navs-pills-ai" class="text-decoration-underline">Connect AI Settings</a>
+                                    @endif
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="filterFetchErrorAlert" class="col-12 alert alert-danger py-2 px-3 small mb-0 mt-2 d-none"></div>
                 </div>
             </form>
         </div>
@@ -552,60 +616,111 @@
     </div>
 
     <!-- Top 5 Performing Posts -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Top 5 Performing Posts</h5>
-            <small class="text-muted">Highest engagements &amp; impressions in the filtered dataset</small>
+    @php
+        $hasInitialAiTop = !empty($aiTopPostsResult['top_posts']);
+        $initialAiMeta = $aiTopPostsResult['meta'] ?? [];
+        $displayTopPosts = $hasInitialAiTop ? collect($aiTopPostsResult['top_posts'])->map(fn ($r) => (object) $r) : $topPosts;
+    @endphp
+    <div class="card mb-4" id="topPerformingPostsCard">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="card-title mb-0">
+                    Top 5 Performing Posts
+                    <span id="topPostsSourceBadge" class="badge {{ $hasInitialAiTop ? 'bg-label-success' : 'bg-label-secondary' }} ms-1 align-middle">
+                        @if($hasInitialAiTop)
+                            AI Decided &middot; {{ $initialAiMeta['provider_name'] ?? 'AI' }} ({{ $initialAiMeta['model'] ?? '' }})
+                        @else
+                            Sorted by Engagements
+                        @endif
+                    </span>
+                </h5>
+                <small class="text-muted" id="topPostsSubtitle">
+                    @if($hasInitialAiTop)
+                        Evaluated {{ $initialAiMeta['evaluated_count'] ?? 0 }} of {{ $initialAiMeta['total_filtered'] ?? 0 }} post(s) for {{ $initialAiMeta['date_range_label'] ?? 'selected range' }}
+                    @else
+                        Highest engagements &amp; impressions in the filtered dataset — click <strong>Fetch</strong> above for AI-decided ranking
+                    @endif
+                </small>
+            </div>
         </div>
         <div class="card-body">
-            @if($topPosts->isNotEmpty())
-                <div class="row g-3">
-                    @foreach($topPosts as $idx => $top)
-                        <div class="col-lg-4 col-md-6">
-                            <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
-                                <div>
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-label-primary">#{{ $idx + 1 }} &middot; {{ $top->platform_label }}</span>
-                                        <span class="badge {{ $statusBadges[$top->status] ?? 'bg-label-secondary' }}">
-                                            {{ ucfirst($top->status) }}
-                                        </span>
-                                    </div>
-                                    <h6 class="fw-bold mb-1 text-truncate" title="{{ $top->topic }}">
-                                        {{ $top->topic }}
-                                    </h6>
-                                    <div class="metric-subtext mb-2">
-                                        {{ $top->category }} &middot;
-                                        {{ $top->post_date ? $top->post_date->format('d M Y, H:i') : 'Unscheduled' }}
-                                    </div>
-                                </div>
+            <div id="aiTopPostsErrorAlert" class="alert alert-danger py-2 px-3 small mb-3 d-none"></div>
 
-                                <div>
-                                    <div class="d-flex justify-content-between small border-top pt-2 mb-2">
-                                        <span>Impr: <strong>{{ number_format($top->impressions) }}</strong></span>
-                                        <span>Eng: <strong>{{ number_format($top->engagements) }}</strong></span>
-                                        <span>ER: <strong>{{ number_format($top->engagement_rate, 2) }}%</strong></span>
-                                        <span>Clicks: <strong>{{ number_format($top->clicks) }}</strong></span>
+            <div id="aiTopPostsSummaryBox" class="alert alert-info py-2 px-3 mb-3 {{ empty($aiTopPostsResult['analysis_summary']) ? 'd-none' : '' }}">
+                <div class="fw-semibold small mb-1">
+                    <i class="bx bx-bot me-1"></i> AI Performance Verdict
+                    <span class="text-muted fw-normal" id="aiTopPostsSummaryMeta">
+                        @if($hasInitialAiTop)
+                            ({{ $initialAiMeta['date_range_label'] ?? '' }} &middot; {{ $initialAiMeta['platform_name'] ?? '' }})
+                        @endif
+                    </span>
+                </div>
+                <div class="small mb-0" id="aiTopPostsSummaryText">{{ $aiTopPostsResult['analysis_summary'] ?? '' }}</div>
+            </div>
+
+            <div id="topPostsGrid">
+                @if($displayTopPosts->isNotEmpty())
+                    <div class="row g-3">
+                        @foreach($displayTopPosts as $idx => $top)
+                            <div class="col-lg-4 col-md-6">
+                                <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between {{ $hasInitialAiTop ? 'border-primary-subtle' : '' }}">
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-center mb-2 gap-1 flex-wrap">
+                                            <span class="badge bg-label-primary">#{{ $top->rank ?? ($idx + 1) }} &middot; {{ $top->platform_label ?? $activePlatformName }}</span>
+                                            <div class="d-flex align-items-center gap-1">
+                                                @if(!empty($top->score))
+                                                    <span class="badge bg-label-info">AI {{ (int) $top->score }}/100</span>
+                                                @endif
+                                                <span class="badge {{ $statusBadges[$top->status] ?? 'bg-label-secondary' }}">
+                                                    {{ ucfirst($top->status ?? 'pending') }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        @if(!empty($top->verdict_badge))
+                                            <div class="mb-1">
+                                                <span class="badge bg-label-success">{{ $top->verdict_badge }}</span>
+                                            </div>
+                                        @endif
+                                        <h6 class="fw-bold mb-1 text-truncate" title="{{ $top->topic }}">
+                                            {{ $top->topic }}
+                                        </h6>
+                                        <div class="metric-subtext mb-2">
+                                            {{ $top->category }} &middot;
+                                            {{ $top->post_date_formatted ?? ($top->post_date ? $top->post_date->format('d M Y, H:i') : 'Unscheduled') }}
+                                        </div>
+                                        @if(!empty($top->ai_reason))
+                                            <p class="small text-dark bg-light rounded p-2 mb-2">{{ $top->ai_reason }}</p>
+                                        @endif
                                     </div>
-                                    <div class="d-flex gap-2">
-                                        @if(!empty($top->external_post_url))
-                                            <a href="{{ $top->external_post_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-primary">
-                                                <i class="bx bx-link-external me-1"></i> Live Post
-                                            </a>
-                                        @endif
-                                        @if(!empty($top->edit_url))
-                                            <a href="{{ $top->edit_url }}" class="btn btn-xs btn-outline-secondary">
-                                                <i class="bx bx-show me-1"></i> Details
-                                            </a>
-                                        @endif
+
+                                    <div>
+                                        <div class="d-flex justify-content-between small border-top pt-2 mb-2">
+                                            <span>Impr: <strong>{{ number_format((int) ($top->impressions ?? 0)) }}</strong></span>
+                                            <span>Eng: <strong>{{ number_format((int) ($top->engagements ?? 0)) }}</strong></span>
+                                            <span>ER: <strong>{{ number_format((float) ($top->engagement_rate ?? 0), 2) }}%</strong></span>
+                                            <span>Clicks: <strong>{{ number_format((int) ($top->clicks ?? 0)) }}</strong></span>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            @if(!empty($top->external_post_url))
+                                                <a href="{{ $top->external_post_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-primary">
+                                                    <i class="bx bx-link-external me-1"></i> Live Post
+                                                </a>
+                                            @endif
+                                            @if(!empty($top->edit_url))
+                                                <a href="{{ $top->edit_url }}" class="btn btn-xs btn-outline-secondary">
+                                                    <i class="bx bx-show me-1"></i> Details
+                                                </a>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="text-muted mb-0 text-center py-3">No posts available to highlight.</p>
-            @endif
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-muted mb-0 text-center py-3">No posts available to highlight.</p>
+                @endif
+            </div>
         </div>
     </div>
 
@@ -838,6 +953,277 @@ document.addEventListener('DOMContentLoaded', function () {
                 categorySelect.value = 'all';
             }
             filterForm.submit();
+        });
+    }
+
+    // Fetch Top Performing Posts decided by selected AI model for selected Fetch Platform & date range
+    const fetchAiBtn = document.getElementById('fetchAiTopPostsBtn');
+    const fetchPlatformSelect = document.getElementById('fetch_platform');
+    const fetchPlatformStatusMap = @json($fetchPlatformStatusMap ?? []);
+    const fetchAiUrl = "{{ route('admin-post-scheduler-analysis-fetch') }}";
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || "{{ csrf_token() }}";
+
+    if (fetchPlatformSelect) {
+        fetchPlatformSelect.addEventListener('change', function () {
+            const pKey = fetchPlatformSelect.value || 'instagram';
+            const info = fetchPlatformStatusMap[pKey] || { name: pKey, connected: false };
+            const statusBadge = document.getElementById('fetchPlatformStatusBadge');
+            const connectLink = document.getElementById('fetchPlatformConnectLink');
+            if (statusBadge) {
+                statusBadge.className = 'badge ' + (info.connected ? 'bg-label-success' : 'bg-label-secondary');
+                statusBadge.textContent = (info.name || pKey) + ' Live API ' + (info.connected ? 'Connected' : 'Not Connected');
+            }
+            if (connectLink) {
+                connectLink.classList.toggle('d-none', Boolean(info.connected));
+            }
+            const filterErr = document.getElementById('filterFetchErrorAlert');
+            const topErr = document.getElementById('aiTopPostsErrorAlert');
+            if (filterErr) {
+                filterErr.textContent = '';
+                filterErr.classList.add('d-none');
+            }
+            if (topErr) {
+                topErr.textContent = '';
+                topErr.classList.add('d-none');
+            }
+        });
+    }
+    const statusBadgeClassMap = {
+        published: 'bg-label-success',
+        scheduled: 'bg-label-info',
+        pending: 'bg-label-warning',
+        failed: 'bg-label-danger'
+    };
+
+    function formatInt(n) {
+        return Number(n || 0).toLocaleString();
+    }
+
+    function renderAiTopPostsResult(data) {
+        const meta = data.meta || {};
+        const posts = Array.isArray(data.top_posts) ? data.top_posts : [];
+
+        const badge = document.getElementById('topPostsSourceBadge');
+        if (badge) {
+            badge.className = 'badge bg-label-success ms-1 align-middle';
+            badge.textContent = 'AI Decided · ' + (meta.provider_name || 'AI') + (meta.model ? ' (' + meta.model + ')' : '');
+        }
+
+        const subtitle = document.getElementById('topPostsSubtitle');
+        if (subtitle) {
+            const liveCount = Number(meta.live_api_count || 0);
+            const localCount = Number(meta.local_count || 0);
+            const breakdownText = liveCount > 0
+                ? ' (' + liveCount + ' live ' + (meta.platform_name || '') + ' API, ' + localCount + ' local)'
+                : '';
+            subtitle.textContent = 'Evaluated ' + (meta.evaluated_count || posts.length) + ' of ' + (meta.total_filtered || posts.length) + ' post(s)' + breakdownText + ' for ' + (meta.date_range_label || 'selected range');
+        }
+
+        const summaryBox = document.getElementById('aiTopPostsSummaryBox');
+        const summaryMeta = document.getElementById('aiTopPostsSummaryMeta');
+        const summaryText = document.getElementById('aiTopPostsSummaryText');
+        if (summaryBox && summaryText) {
+            if (data.analysis_summary) {
+                if (summaryMeta) {
+                    summaryMeta.textContent = ' (' + (meta.date_range_label || '') + (meta.platform_name ? ' · ' + meta.platform_name : '') + ')';
+                }
+                summaryText.textContent = data.analysis_summary;
+                summaryBox.classList.remove('d-none');
+            } else {
+                summaryBox.classList.add('d-none');
+            }
+        }
+
+        const grid = document.getElementById('topPostsGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        if (posts.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'text-muted mb-0 text-center py-3';
+            p.textContent = 'No posts available to highlight.';
+            grid.appendChild(p);
+            return;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'row g-3';
+
+        posts.forEach(function (top, idx) {
+            const col = document.createElement('div');
+            col.className = 'col-lg-4 col-md-6';
+
+            const card = document.createElement('div');
+            card.className = 'border border-primary-subtle rounded p-3 h-100 d-flex flex-column justify-content-between';
+
+            const topWrap = document.createElement('div');
+
+            const headRow = document.createElement('div');
+            headRow.className = 'd-flex justify-content-between align-items-center mb-2 gap-1 flex-wrap';
+
+            const rankSpan = document.createElement('span');
+            rankSpan.className = 'badge bg-label-primary';
+            rankSpan.textContent = '#' + (top.rank || idx + 1) + ' · ' + (top.platform_label || '');
+            headRow.appendChild(rankSpan);
+
+            const rightBadges = document.createElement('div');
+            rightBadges.className = 'd-flex align-items-center gap-1';
+
+            if (Number(top.score || 0) > 0) {
+                const scoreBadge = document.createElement('span');
+                scoreBadge.className = 'badge bg-label-info';
+                scoreBadge.textContent = 'AI ' + Number(top.score) + '/100';
+                rightBadges.appendChild(scoreBadge);
+            }
+
+            const statusKey = String(top.status || 'pending').toLowerCase();
+            const statusSpan = document.createElement('span');
+            statusSpan.className = 'badge ' + (statusBadgeClassMap[statusKey] || 'bg-label-secondary');
+            statusSpan.textContent = statusKey.charAt(0).toUpperCase() + statusKey.slice(1);
+            rightBadges.appendChild(statusSpan);
+
+            headRow.appendChild(rightBadges);
+            topWrap.appendChild(headRow);
+
+            if (top.verdict_badge) {
+                const verdictDiv = document.createElement('div');
+                verdictDiv.className = 'mb-1';
+                const verdictBadge = document.createElement('span');
+                verdictBadge.className = 'badge bg-label-success';
+                verdictBadge.textContent = top.verdict_badge;
+                verdictDiv.appendChild(verdictBadge);
+                topWrap.appendChild(verdictDiv);
+            }
+
+            const titleEl = document.createElement('h6');
+            titleEl.className = 'fw-bold mb-1 text-truncate';
+            titleEl.title = top.topic || '';
+            titleEl.textContent = top.topic || '';
+            topWrap.appendChild(titleEl);
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'metric-subtext mb-2';
+            metaDiv.textContent = (top.category || 'Uncategorized') + ' · ' + (top.post_date_formatted || 'Unscheduled');
+            topWrap.appendChild(metaDiv);
+
+            if (top.ai_reason) {
+                const reasonP = document.createElement('p');
+                reasonP.className = 'small text-dark bg-light rounded p-2 mb-2';
+                reasonP.textContent = top.ai_reason;
+                topWrap.appendChild(reasonP);
+            }
+
+            card.appendChild(topWrap);
+
+            const bottomWrap = document.createElement('div');
+
+            const statsRow = document.createElement('div');
+            statsRow.className = 'd-flex justify-content-between small border-top pt-2 mb-2';
+            [
+                ['Impr: ', formatInt(top.impressions)],
+                ['Eng: ', formatInt(top.engagements)],
+                ['ER: ', Number(top.engagement_rate || 0).toFixed(2) + '%'],
+                ['Clicks: ', formatInt(top.clicks)]
+            ].forEach(function (pair) {
+                const sp = document.createElement('span');
+                sp.textContent = pair[0];
+                const strong = document.createElement('strong');
+                strong.textContent = pair[1];
+                sp.appendChild(strong);
+                statsRow.appendChild(sp);
+            });
+            bottomWrap.appendChild(statsRow);
+
+            const btnRow = document.createElement('div');
+            btnRow.className = 'd-flex gap-2';
+            if (top.external_post_url && /^https?:\/\//i.test(String(top.external_post_url).trim())) {
+                const liveLink = document.createElement('a');
+                liveLink.href = String(top.external_post_url).trim();
+                liveLink.target = '_blank';
+                liveLink.rel = 'noopener noreferrer';
+                liveLink.className = 'btn btn-xs btn-outline-primary';
+                liveLink.innerHTML = '<i class="bx bx-link-external me-1"></i> Live Post';
+                btnRow.appendChild(liveLink);
+            }
+            if (top.edit_url) {
+                const detailsLink = document.createElement('a');
+                detailsLink.href = top.edit_url;
+                detailsLink.className = 'btn btn-xs btn-outline-secondary';
+                detailsLink.innerHTML = '<i class="bx bx-show me-1"></i> Details';
+                btnRow.appendChild(detailsLink);
+            }
+            bottomWrap.appendChild(btnRow);
+
+            card.appendChild(bottomWrap);
+            col.appendChild(card);
+            row.appendChild(col);
+        });
+
+        grid.appendChild(row);
+    }
+
+    if (fetchAiBtn) {
+        fetchAiBtn.addEventListener('click', async function () {
+            const errorAlert = document.getElementById('aiTopPostsErrorAlert');
+            const filterErrorAlert = document.getElementById('filterFetchErrorAlert');
+            if (errorAlert) {
+                errorAlert.textContent = '';
+                errorAlert.classList.add('d-none');
+            }
+            if (filterErrorAlert) {
+                filterErrorAlert.textContent = '';
+                filterErrorAlert.classList.add('d-none');
+            }
+
+            const originalHtml = fetchAiBtn.innerHTML;
+            fetchAiBtn.disabled = true;
+            fetchAiBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Fetching...';
+
+            const mainPlatformVal = document.getElementById('platform')?.value || 'instagram';
+            const selectedFetchPlatform = fetchPlatformSelect?.value || mainPlatformVal;
+            const payload = {
+                range: filterForm?.querySelector('input[name="range"]')?.value || 'all',
+                date_from: document.getElementById('date_from')?.value || '',
+                date_to: document.getElementById('date_to')?.value || '',
+                platform: selectedFetchPlatform,
+                fetch_platform: selectedFetchPlatform,
+                category: selectedFetchPlatform === mainPlatformVal ? (document.getElementById('category')?.value || 'all') : 'all',
+                status: document.getElementById('status')?.value || 'all',
+                source: document.getElementById('source')?.value || 'all',
+                search: document.getElementById('search')?.value || '',
+                ai_provider: document.getElementById('analysis_ai_provider')?.value || 'auto'
+            };
+
+            try {
+                const res = await fetch(fetchAiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.message || 'Unable to fetch AI top performing posts.');
+                }
+
+                renderAiTopPostsResult(data);
+                document.getElementById('topPerformingPostsCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (err) {
+                if (filterErrorAlert) {
+                    filterErrorAlert.textContent = err.message;
+                    filterErrorAlert.classList.remove('d-none');
+                }
+                if (errorAlert) {
+                    errorAlert.textContent = err.message;
+                    errorAlert.classList.remove('d-none');
+                }
+            } finally {
+                fetchAiBtn.disabled = false;
+                fetchAiBtn.innerHTML = originalHtml;
+            }
         });
     }
 

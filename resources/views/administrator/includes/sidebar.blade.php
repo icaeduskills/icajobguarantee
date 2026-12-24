@@ -134,7 +134,7 @@
          </ul>
       </li>
       <li
-         class="menu-item {{ request()->routeIs('admin-post-schedulers*') || request()->routeIs('admin-*-post-scheduler*') || request()->routeIs('admin-add-post-analysis') || request()->routeIs('admin-post-scheduler-settings*') ? 'active open' : '' }}">
+         class="menu-item {{ request()->routeIs('admin-post-schedulers*') || request()->routeIs('admin-*-post-scheduler*') || request()->routeIs('admin-add-post-analysis') || request()->routeIs('admin-post-scheduler-competitor-analysis*') || request()->routeIs('admin-post-scheduler-settings*') ? 'active open' : '' }}">
          <a href="javascript:void(0)" class="menu-link menu-toggle">
             <i class="menu-icon tf-icons bx bx-calendar-event"></i>
             <div data-i18n="Post Scheduler">Post Scheduler</div>
@@ -148,6 +148,11 @@
             <li class="menu-item {{ request()->routeIs('admin-add-post-analysis') ? 'active' : '' }}">
                <a href="{{ route('admin-add-post-analysis') }}" class="menu-link">
                   <div data-i18n="Analysis">Analysis</div>
+               </a>
+            </li>
+            <li class="menu-item {{ request()->routeIs('admin-post-scheduler-competitor-analysis*') ? 'active' : '' }}">
+               <a href="{{ route('admin-post-scheduler-competitor-analysis') }}" class="menu-link">
+                  <div data-i18n="Competitor Analysis">Competitor Analysis</div>
                </a>
             </li>
             <li class="menu-item {{ request()->routeIs('admin-add-post-scheduler') ? 'active' : '' }}">

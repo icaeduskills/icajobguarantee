@@ -31,6 +31,7 @@ return new class extends Migration
                 $table->string('role', 20);
                 $table->longText('content')->nullable();
                 $table->text('images')->nullable();
+                $table->text('sources')->nullable();
                 $table->string('provider', 50)->nullable();
                 $table->string('model', 120)->nullable();
                 $table->timestamps();
