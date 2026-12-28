@@ -23,15 +23,15 @@
                         <i class="fas fa-chevron-right"></i>
                     </span> 
                     <span class="breadcrumbElement"> 
-                        Google Reviews 
+                        {{(isset($contentMain))?$contentMain->name:"Default Page" }}
                     </span>
                 </div>
                 <div class="inner-banner-content">
                     <div class="inner-banner-title">
-                        <h1>Google Reviews & Ratings</h1>
+                        <h1>{{(isset($contentMain))?$contentMain->name:"Default Page" }}</h1>
                     </div>
                     <div class="inner-banner-description">
-                        Discover authentic Google reviews, placement journeys, and ratings from our verified students across India.
+                        {!! (isset($contentMain))?$contentMain->description:"Default Description" !!}
                     </div>
                 </div>
             </div>
