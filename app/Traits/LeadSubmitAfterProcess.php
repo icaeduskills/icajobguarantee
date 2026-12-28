@@ -116,6 +116,7 @@ trait LeadSubmitAfterProcess
             "campaign"          => $postData["utm_campaign"] ?? ($postData["campaign"] ?? ""),
             "course"            => isset($postData["course_id"])? getErpCourseCode($postData["course_id"])->course_erp_code: "Not Decided Yet",
             "city"              => $postData["city"] ?? "",
+            "center"            => isset($postData["center"]) ? $postData["center"] : "",
             "date_of_birth"     => $postData["date_of_birth"] ?? "",
             "guardian_name"     => $postData["guardian_name"] ?? ($postData["father_name"] ?? ""),
             "guardian_mobile"   => $postData["guardian_mobile"] ?? ($postData["parent_mobile_number"] ?? ($postData["alternate_mobile_number"] ?? "")),
