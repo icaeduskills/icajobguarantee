@@ -4,7 +4,7 @@ Disallow: /city/
 Disallow: /state/
 Disallow: /index.php/
 Disallow: /thank-you
-Disallow: ?center_id
+Disallow: /reviews?center_id
 Disallow: /blog/wp-admin/
 Disallow: /lam/
 Disallow: /public/courses/
