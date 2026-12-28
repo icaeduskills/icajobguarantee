@@ -150,7 +150,7 @@
 
 						<img src="{{ url('/public/custom-fields/images/' . $contentMain->director_photo) }}"
 
-							alt="ICA centre building and facilities" class="center-img" />
+							alt="Center Director" class="center-img" />
 
 					</div>
 
@@ -400,22 +400,17 @@
 	@if(!empty($gallery))
 
 		<section class="new-centre-gallery-section">
-
 			<div class="container">
-
 				<div class="section-title text-center">
-
 					<h2>Centre Gallery</h2>
-
 					<p>Explore our classrooms, events, workshops and student activities.</p>
-
 				</div>
 
 
 
 				<!-- Gallery Tabs -->
 
-				<ul class="nav nav-pills justify-content-center new-gallery-tabs mb-5" id="galleryTab" role="tablist">
+				<!-- <ul class="nav nav-pills justify-content-center new-gallery-tabs mb-5" id="galleryTab" role="tablist">
 
 					@php 
 
@@ -485,7 +480,85 @@
 
 					@endforeach
 
-				</div>
+				</div> -->
+
+
+
+<ul class="nav nav-pills justify-content-center new-gallery-tabs mb-5"
+    id="galleryTab"
+    role="tablist">
+
+    @foreach($gallery as $key => $value)
+
+        <li class="nav-item" role="presentation">
+
+            <button
+                class="nav-link @if($loop->first) active @endif"
+                id="gallery-tab-{{ $loop->index }}"
+                data-bs-toggle="pill"
+                data-bs-target="#gallery{{ $loop->index }}"
+                type="button"
+                role="tab"
+                aria-controls="gallery{{ $loop->index }}"
+                aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+
+                {{ $value['name'] }}
+
+            </button>
+
+        </li>
+
+    @endforeach
+
+</ul>
+
+
+<div class="tab-content" id="galleryTabContent">
+
+    @foreach($gallery as $key => $value)
+
+        <div
+            class="tab-pane fade @if($loop->first) show active @endif"
+            id="gallery{{ $loop->index }}"
+            role="tabpanel"
+            aria-labelledby="gallery-tab-{{ $loop->index }}"
+            tabindex="0">
+
+            <div class="row new-gallery-popup">
+
+                @foreach($value['images'] as $img)
+
+                    <div class="col-lg-3 col-md-4 col-6">
+
+                        <div class="new-gallery-item">
+
+                            <a href="{{ url('/public/gallery/'.$img) }}">
+
+                                <img
+                                    src="{{ url('/public/gallery/'.$img) }}"
+                                    alt="{{ $value['name'] }}"
+                                    class="img-fluid">
+
+                                <div class="new-gallery-overlay">
+                                    <i class="fas fa-search-plus"></i>
+                                </div>
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                @endforeach
+
+            </div>
+
+        </div>
+
+    @endforeach
+
+</div>
+
 
 			</div>
 
@@ -969,7 +1042,7 @@
 			</div>
 			<div class="row justify-content-center">
 				<div class="enroll-btn header-btn gradient-bg text-center text-uppercase ul-li-block bold-font">
-					<a onclick="lead_capture_form_btn(1,'')" href="javascript:void(0)"> See all reviews </a>
+					<a href="{{ route('page',['reviews','center_id'=> $contentMain->id]) }}"> See all reviews </a>
 				</div>
 			</div>
 			
