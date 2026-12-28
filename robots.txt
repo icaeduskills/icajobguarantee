@@ -1,2 +1,27 @@
 User-agent: *
-Disallow:
+# Disallow internal system files & dynamic endpoints
+Disallow: /city/
+Disallow: /state/
+Disallow: /index.php/
+Disallow: /thank-you
+Disallow: ?center_id
+Disallow: /blog/wp-admin/
+Disallow: /lam/
+Disallow: /public/courses/
+Disallow: /blog/*/feed
+Disallow: /blog/tag/*/feed
+
+# Disallow administrative & authentication routes
+Disallow: /admin/
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /password/
+Disallow: /dashboard
+
+# Disallow dynamic search parameters & filter URLs to prevent duplicate content
+Disallow: /*?*
+Disallow: /search
+
+# Sitemap Location
+Sitemap: https://www.icajobguarantee.com/sitemap.xml
