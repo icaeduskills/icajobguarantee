@@ -1,4 +1,5 @@
 @extends('layouts.main')
+
 @section('content')
 
     <div class="banner-city-page" id="brochure"
@@ -26,31 +27,17 @@
                         </div>
                         
                         <div class="banner-city-page-content">
-                            <h1><span>SAP FICO Course</span> (S/4HANA End User) with Placement Support</h1>
+                            <h1>{{(isset($contentMain)) ? $contentMain->name : "Default Page" }} {{ $contentMain->first_line }}</h1>
                         </div>
 
-                        <p class="sub-text">Learn SAP Finance and Controlling the way companies use it every day: post invoices, run payments, close the month. Trainer-led classes at your nearest ICA Edu Skills centre.</p>
+                        <p class="sub-text">{!! (isset($contentMain)) ? $contentMain->excerpt : "Default Description" !!}</p>
 
                         <div class="row mt-3">
 
                             <div class="col-lg-8">
                                 <div class="banner-logo-wrapper">
                                     <h4>Our Certification Partners</h4>
-                                    <ul>
-                                        <li>
-                                            <img src="/assets/images/nsdc-logo-1.webp" alt="">
-                                            <p>NSDC Certificate</p>
-                                        </li>
-                                        <li>
-                                            <img src="/assets/images/sap-fico-logo.webp" alt="">
-                                            <p>SAP FICO Certificate</p>
-                                        </li>
-                                        <li>
-                                            <img src="/assets/images/sap-fico-logo.webp" alt="">
-                                            <p>SAP FICO Certificate</p>
-                                        </li>
-
-                                    </ul>
+                                    {!! $contentMain->certification_partners !!}
                                 </div>
                             </div>
                         </div>
@@ -255,7 +242,7 @@
         <div class="sap-fico-skills-heading">
             <span class="sap-fico-skills-subtitle">PRACTICAL LEARNING OUTCOMES</span>
             <h2>What You Will Be Able to Do <span>After the Course</span></h2>
-            <p>Written as the tasks you will do in your first finance job.</p>
+            <p>{{ $contentMain->learning_outcomes_sub }}</p>
         </div>
 
         <!-- SKILLS CONTENT -->
@@ -269,17 +256,9 @@
                         <i class="ri-graduation-cap-line"></i>
                     </div>
 
-                    <h3>Build Your Skills. Master SAP FICO.</h3>
-
-                    <p>
-                        Learn essential financial operations and gain the
-                        practical knowledge needed to work confidently
-                        in a finance and accounting role.
-                    </p>
+                    {!! $contentMain->learning_outcomes_first !!}
 
                     <div class="sap-fico-skills-intro-bottom">
-                        <i class="ri-checkbox-circle-fill"></i>
-                        Job-Ready Practical Skills
                     </div>
 
                     <div class="sap-fico-skills-intro-decoration"></div>
@@ -291,63 +270,7 @@
             <div class="col-lg-8 col-md-12">
                 <div class="sap-fico-skills-list-wrapper">
 
-                    <ul>
-
-                        <li>
-                            <strong>01</strong>
-                            <h3>Procure to Pay & Order to Cash</h3>
-                            <p>
-                                Run procure to pay and order to cash in SAP,
-                                from purchase order to customer payment.
-                            </p>
-                        </li>
-
-                        <li>
-                            <strong>02</strong>
-                            <h3>General Ledger Management</h3>
-                            <p>
-                                Post and check General Ledger, vendor
-                                and customer entries.
-                            </p>
-                        </li>
-
-                        <li>
-                            <strong>03</strong>
-                            <h3>Accruals & Foreign Currency</h3>
-                            <p>
-                                Book accruals, deferrals and foreign
-                                currency transactions.
-                            </p>
-                        </li>
-
-                        <li>
-                            <strong>04</strong>
-                            <h3>Month-End Closing</h3>
-                            <p>
-                                Open and close posting periods and
-                                complete a month-end close.
-                            </p>
-                        </li>
-
-                        <li>
-                            <strong>05</strong>
-                            <h3>Fixed Asset Management</h3>
-                            <p>
-                                Manage fixed assets from purchase to disposal,
-                                including the depreciation run.
-                            </p>
-                        </li>
-
-                        <li>
-                            <strong>06</strong>
-                            <h3>Financial Reporting & Costing</h3>
-                            <p>
-                                Build balance sheet and P&amp;L layouts
-                                and report costs by cost centre.
-                            </p>
-                        </li>
-
-                    </ul>
+                 {!! $contentMain->learning_outcomes_second !!}
 
                 </div>
             </div>
@@ -358,28 +281,13 @@
 </section>
 
 
-
-
-
-
 <section class="sap-fico-audience-wrapper">
         <div class="sap-fico-audience-container">
 
             <div class="sap-fico-audience-heading">
-                <h2>Who Should Join SAP FICO Training Program</h2>
+                <h2>Who Should Join {{ $contentMain->course_short_name }} Training Program</h2>
             </div>
-
-            <ul>
-                <li>IT Professionals</li>
-                <li>Non-IT Career Switchers</li>
-                <li>Fresh Graduates</li>
-                <li>Working Professionals</li>
-                <li>Ops/Administrators/HR</li>
-                <li>Developers</li>
-                <li>BA/QA Engineers</li>
-                <li>Cloud / Infra</li>
-            </ul>
-
+            {!! $contentMain->who_should_join_description !!}
         </div>
     </section>
 
@@ -397,8 +305,7 @@
                 <div class="col-lg-8">
 
                     <div class="sap-fico-gradient-cta-content">
-                        <h2>Not sure SAP FICO is for you? Try a class first.</h2>
-                        <p>Sit in on a free demo class at your nearest ICA centre and see how SAP works before you decide.</p>
+                      {!! $contentMain->course_cta !!}
                     </div>
 
                 </div>
@@ -421,378 +328,56 @@
                 <h2>COURSE CURRICULUM</h2>
             </div>
             <div class="sap-curriculum-count">
-                <strong>17</strong>
+                <strong>{{ $contentMain->no_of_module }}</strong>
                 <span>Learning Modules</span>
             </div>
         </div>
 
         <div class="sap-curriculum-grid">
 
-            <!-- Module 01 -->
-            <details class="sap-module" open>
-                <summary>
-                    <span class="sap-module-number">01</span>
-                    <span class="sap-module-title">SAP ERP overview and navigation</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>What ERP is and where SAP S/4HANA fits</li>
-                        <li>SAP GUI and the Fiori launchpad</li>
-                        <li>Menus, favourites and transaction codes</li>
-                        <li>Finding documents and running standard reports</li>
-                        <li>User settings and default values</li>
-                    </ul>
-                </div>
-            </details>
-
-            <!-- Module 02 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">02</span>
-                    <span class="sap-module-title">Procure to pay process</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Purchase requisition and purchase order</li>
-                        <li>Goods receipt and its accounting entry</li>
-                        <li>Vendor invoice verification</li>
-                        <li>GR/IR clearing</li>
-                        <li>Outgoing payment to the vendor</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>ME21N</span><span>MIGO</span><span>MIRO</span>
+            @foreach($carriculams as $key => $carriculam)
+            @if($carriculam->name)
+                <!-- Module 01 -->
+                <details class="sap-module">
+                    <summary>
+                        <span class="sap-module-number">{{ ($key < "9") ? "0" : ""}}{{$key + 1}}</span>
+                        <span class="sap-module-title">{{$carriculam->name}}</span>
+                        <span class="sap-module-toggle"></span>
+                    </summary>
+                    <div class="sap-module-content">
+                        <ul>
+                            @foreach(json_decode($carriculam->lecture) as $key => $lecture)
+                            <li>
+                                {!! $lecture !!}
+                            </li>
+                            @endforeach
+                        </ul>
+                        <div>
+                            @if($carriculam->benefits)
+                                <h4 class="benefit-title"> Module Benefit </h4>
+                                <div class="benefit-content">
+                                    {!! $carriculam->benefits !!}
+                                </div>
+                            @endif
+                        </div>
                     </div>
-                </div>
-            </details>
-
-            <!-- Module 03 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">03</span>
-                    <span class="sap-module-title">Order to cash process</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Sales order and delivery</li>
-                        <li>Goods issue and cost of goods sold entry</li>
-                        <li>Billing and revenue posting</li>
-                        <li>Incoming payment from the customer</li>
-                        <li>Customer open items and line items</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>VA01</span><span>VF01</span><span>F-28</span><span>FBL5N</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 04 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">04</span>
-                    <span class="sap-module-title">General Ledger accounting</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>G/L account master data</li>
-                        <li>Posting, parking and holding journal entries</li>
-                        <li>Displaying, changing and reversing documents</li>
-                        <li>Recurring entries</li>
-                        <li>G/L balances and line item reports</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>FS00</span><span>FB50</span><span>FB08</span><span>FAGLL03</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 05 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">05</span>
-                    <span class="sap-module-title">Accounts payable business process</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Vendor master as a business partner</li>
-                        <li>Vendor invoices and credit memos</li>
-                        <li>Down payments to vendors</li>
-                        <li>Automatic payment program</li>
-                        <li>Vendor reconciliation and ageing</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>BP</span><span>FB60</span><span>F110</span><span>FBL1N</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 06 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">06</span>
-                    <span class="sap-module-title">Daily posting and period-end closing in management accounting</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Cost postings to cost centres</li>
-                        <li>Manual reposting of costs</li>
-                        <li>Assessment and distribution cycles</li>
-                        <li>Period-end closing steps in controlling</li>
-                        <li>Cost centre reports</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>KB11N</span><span>KSU5</span><span>KSB1</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 07 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">07</span>
-                    <span class="sap-module-title">Accruals and deferrals</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Accrual and deferral concepts</li>
-                        <li>Month-end provisions for expenses</li>
-                        <li>Posting accrual and deferral documents</li>
-                        <li>Automatic reversal in the next period</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>FBS1</span><span>F.81</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 08 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">08</span>
-                    <span class="sap-module-title">Consolidation with a chart of accounts</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Operating, group and country charts of accounts</li>
-                        <li>Mapping accounts to group accounts</li>
-                        <li>A consolidated view across company codes</li>
-                        <li>Intercompany eliminations: the basics</li>
-                    </ul>
-                </div>
-            </details>
-
-            <!-- Module 09 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">09</span>
-                    <span class="sap-module-title">Multiple currencies</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Document currency and company code currency</li>
-                        <li>Exchange rate types and maintenance</li>
-                        <li>Posting foreign currency invoices</li>
-                        <li>Realised exchange gain or loss on payment</li>
-                        <li>Foreign currency valuation at period end</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>OB08</span><span>FAGL_FCV</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 10 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">10</span>
-                    <span class="sap-module-title">Trading partners</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>What a trading partner is</li>
-                        <li>Linking group companies to business partners</li>
-                        <li>Intercompany postings</li>
-                        <li>Matching intercompany balances</li>
-                    </ul>
-                </div>
-            </details>
-
-            <!-- Module 11 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">11</span>
-                    <span class="sap-module-title">Financial statement versions</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Balance sheet and P&amp;L structure</li>
-                        <li>Assigning G/L accounts to report lines</li>
-                        <li>Running the balance sheet and P&amp;L</li>
-                        <li>Comparing periods and years</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>OB58</span><span>F.01</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 12 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">12</span>
-                    <span class="sap-module-title">Opening and closing periods</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Posting period variants</li>
-                        <li>Opening and closing periods at month end</li>
-                        <li>Special periods for year-end adjustments</li>
-                        <li>Carrying forward balances to the new year</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>OB52</span><span>FAGLGVTR</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 13 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">13</span>
-                    <span class="sap-module-title">Fixed assets</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Asset classes and the asset master</li>
-                        <li>Asset acquisition</li>
-                        <li>Depreciation keys and the depreciation run</li>
-                        <li>Asset transfer and retirement</li>
-                        <li>Asset reports</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>AS01</span><span>AFAB</span><span>ABAVN</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 14 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">14</span>
-                    <span class="sap-module-title">Inventory valuation</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Standard price and moving average price</li>
-                        <li>How goods movements post to finance</li>
-                        <li>Price changes and revaluation</li>
-                        <li>Stock value reports</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>MR21</span><span>CKM3</span><span>MB52</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 15 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">15</span>
-                    <span class="sap-module-title">Hire to retire process</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>The employee lifecycle in SAP</li>
-                        <li>How payroll results post to finance</li>
-                        <li>Salary payable and statutory deduction accounts</li>
-                        <li>Employee advances and their settlement</li>
-                    </ul>
-                </div>
-            </details>
-
-            <!-- Module 16 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">16</span>
-                    <span class="sap-module-title">Finance organisation structure and master data</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Client, company code and segment</li>
-                        <li>Fiscal year variant</li>
-                        <li>Customer and vendor master as business partners</li>
-                        <li>House banks and bank accounts</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>BP</span><span>FS00</span>
-                    </div>
-                </div>
-            </details>
-
-            <!-- Module 17 -->
-            <details class="sap-module">
-                <summary>
-                    <span class="sap-module-number">17</span>
-                    <span class="sap-module-title">SAP controlling organisation</span>
-                    <span class="sap-module-toggle"></span>
-                </summary>
-                <div class="sap-module-content">
-                    <ul>
-                        <li>Controlling area and its link to company codes</li>
-                        <li>Cost centres and the cost centre hierarchy</li>
-                        <li>Profit centres</li>
-                        <li>Internal orders</li>
-                        <li>Cost elements in S/4HANA</li>
-                    </ul>
-                    <div class="sap-module-codes">
-                        <span>KS01</span><span>KE51</span><span>KO01</span>
-                    </div>
-                </div>
-            </details>
-
+                </details>
+            @endif
+            @endforeach
         </div>
     </div>
 </section>
-
-
-
 
 <section class="sap-fico-audience-wrapper">
     <div class="sap-fico-audience-container">
 
         <div class="sap-fico-audience-heading">
-            <h2>SAP FICO Career Path & Job Opportunities</h2>
+            <h2>{{ $contentMain->career_path_title }}</h2>
         </div>
-
-        <ul>
-            <li>IT Professionals</li>
-            <li>Non-IT Career Switchers</li>
-            <li>Fresh Graduates</li>
-            <li>Working Professionals</li>
-            <li>Ops/Administrators/HR</li>
-            <li>Developers</li>
-            <li>BA/QA Engineers</li>
-            <li>Cloud / Infra</li>
-        </ul>
+        {!! $contentMain->career_path_description !!}
 
     </div>
 </section>
-
 
 <section class="sap-fico-gradient-cta">
     <div class="container">
@@ -807,14 +392,7 @@
                 <div class="col-lg-8">
 
                     <div class="sap-fico-gradient-cta-content">
-                        <h2>
-                            Not sure SAP FICO is for you?
-                            <strong>Try a class first.</strong>
-                        </h2>
-
-                        <p>
-                            Sit in on a free demo class at your nearest ICA centre and see how SAP works before you decide.
-                        </p>
+                       {!! $contentMain->course_cta_two !!}
                     </div>
 
                 </div>
@@ -828,82 +406,22 @@
     </div>
 </section>
 
-
-
 <section class="sap-hover-process">
     <div class="sap-hover-container">
 
         <!-- SECTION HEADING -->
         <div class="sap-hover-heading">
             <div class="sap-hover-eyebrow">PLACEMENT PROCESS</div>
-            <h2>From your first class to your first interview</h2>
-            <p>Six steps, in this order. Hover over a step to open it.</p>
+            <h2>{{ $contentMain->placement_process_title }}</h2>
+            <p>{{ $contentMain->placement_process_subtitle }}</p>
         </div>
 
         <!-- PLACEMENT STEPS -->
         <div class="sap-hover-timeline">
-            <ul>
-                <li>
-                    <strong>01</strong>
-                    <p>STEP 1</p>
-                    <h3>Live classes with business use cases</h3>
-                    <p>Trainer-led classes at your ICA centre</p>
-                    <p>Real company scenarios, not just screens</p>
-                    <p>Practice on SAP S/4HANA in every class</p>
-                    <p>Doubt-clearing sessions</p>
-                    <strong>Live classes</strong>
-                </li>
-                <li>
-                    <strong>02</strong>
-                    <p>STEP 2</p>
-                    <h3>Assignments</h3>
-                    <p>Practice tasks based on classroom learning</p>
-                    <p>Apply SAP concepts through guided exercises</p>
-                    <p>Build confidence with regular practice</p>
-                    <strong>Assignments</strong>
-                </li>
-                <li>
-                    <strong>03</strong>
-                    <p>STEP 3</p>
-                    <h3>Project work</h3>
-                    <p>Work on practical SAP FICO scenarios</p>
-                    <p>Understand business processes through projects</p>
-                    <p>Apply your learning to practical situations</p>
-                    <strong>Project work</strong>
-                </li>
-                <li>
-                    <strong>04</strong>
-                    <p>STEP 4</p>
-                    <h3>Interview prep</h3>
-                    <p>Prepare for SAP FICO interview questions</p>
-                    <p>Practise explaining your project work</p>
-                    <p>Build confidence for job interviews</p>
-                    <strong>Interview prep</strong>
-                </li>
-                <li>
-                    <strong>05</strong>
-                    <p>STEP 5</p>
-                    <h3>Resume</h3>
-                    <p>Get guidance on preparing your resume</p>
-                    <p>Highlight your SAP FICO skills and projects</p>
-                    <p>Present your training and experience clearly</p>
-                    <strong>Resume</strong>
-                </li>
-                <li>
-                    <strong>06</strong>
-                    <p>STEP 6</p>
-                    <h3>Placement support</h3>
-                    <p>Placement support from your ICA centre</p>
-                    <p>Interview opportunities through hiring partners</p>
-                    <p>Guidance during your job search</p>
-                    <strong>Placement support</strong>
-                </li>
-            </ul>
+            {!! $contentMain->placement_process_description !!}
         </div>
     </div>
 </section>
-
-
 
 <section class="sap-certification-section">
     <div class="container">
@@ -924,7 +442,7 @@
                         <tbody>
                             <tr>
                                 <td>CERTIFICATE TITLE</td>
-                                <td>SAP FICO S/4HANA (End User) <small class="sap-certification-pending">[confirm printed title]</small></td>
+                                <td>{{ $contentMain->course_short_name }} <small class="sap-certification-pending"></small></td>
                             </tr>
                             <tr>
                                 <td>ISSUED BY</td>
@@ -932,7 +450,7 @@
                             </tr>
                             <tr>
                                 <td>HOW YOU EARN IT</td>
-                                <td>Complete all 17 modules and assignments, then clear the final exam</td>
+                                <td>Complete all {{ $contentMain->no_of_module }} modules and assignments, then clear the final exam</td>
                             </tr>
                             <tr>
                                 <td>DIGITAL COPY</td>
@@ -965,7 +483,7 @@
                 </div>
 
                 <div class="sap-certification-image-frame">
-                    <img src="/assets/images/cia-certificate.webp" alt="Sample of the ICA Edu Skills and NSDC SAP FICO certificate">
+                    <img src="{{ url('/public/custom-fields/images/certificates/' . $contentMain->nsdc_certificate_image) }}">
                 </div>
 
                 <div class="sap-certification-preview-footer">
@@ -989,11 +507,10 @@
                     <span class="sap-certification-status sap-certification-status-gold">
                         <span>✓</span> COURSE COMPLETION
                     </span>
-                    <span class="sap-certification-brand">SAP EDUCATION</span>
                 </div>
 
                 <div class="sap-certification-image-frame">
-                    <img src="/assets/images/sap-certificate.webp" alt="Sample of the SAP FICO User course completion certificate issued under the SAP Education Site License Programme">
+                    <img src="{{ url('/public/custom-fields/images/certificates/' . $contentMain->course_certificate_image) }}">
                 </div>
 
                 <div class="sap-certification-preview-footer">
@@ -1012,25 +529,10 @@
                     PLUS AN SAP CERTIFICATE
                 </div>
 
-                <h3>SAP course completion certificate</h3>
+                <h3>{{ $contentMain->course_certificate_title }}</h3>
 
                 <div class="sap-certification-table-wrap">
-                    <table class="sap-certification-table">
-                        <tbody>
-                            <tr>
-                                <td>CERTIFICATE TITLE</td>
-                                <td>Course completion certificate: SAP FICO User</td>
-                            </tr>
-                            <tr>
-                                <td>ISSUED UNDER</td>
-                                <td>SAP Education Site License Programme. ICA is a member of the SAP Student Academy Program.</td>
-                            </tr>
-                            <tr>
-                                <td>IDENTIFIERS</td>
-                                <td>An SAP DSL ID and a certificate number on every certificate</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    {!! $contentMain->course_certificate_description !!}
                 </div>
             </div>
 
@@ -1040,147 +542,17 @@
 </section>
 
 
-
-
 <section class="sap-compare-section">
     <div class="sap-compare-container">
 
         <div class="sap-compare-heading">
             <span class="sap-compare-tag">WHY CHOOSE ICA?</span>
-            <h2>ICA SAP course vs other SAP training institutes</h2>
-            <p>What you get here, compared with what most institutes offer.</p>
+            <h2>{{ $contentMain->why_choose_title }}</h2>
+            <p>{{ $contentMain->why_choose_subtitle }}</p>
         </div>
 
         <div class="sap-compare-table">
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">FEATURE</th>
-                        <th scope="col">
-                            <strong>✓</strong>
-                            ICA SAP FICO Course
-                            <small>Our approach</small>
-                        </th>
-                        <th scope="col">
-                            Other SAP training institutes
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <th scope="row">
-                            <strong>01</strong>
-                            <strong>Real-World Implementation</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Business cases run end to end on SAP S/4HANA, from purchase order to month-end close</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Mostly screen-by-screen demos with little business context</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>02</strong>
-                            <strong>Subject Matter Experts</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Trainers with hands-on SAP FICO work experience</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Often generalist trainers who teach many modules</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>03</strong>
-                            <strong>2026 Ready Curriculum</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Built on S/4HANA: Fiori, Business Partner and the Universal Journal</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Material often still based on older ECC screens</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>04</strong>
-                            <strong>Daily and Weekly Assignments</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>A practice task after every class and a weekly assessment</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Assignments, if any, near the end of the course</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>05</strong>
-                            <strong>End-to-End Lifecycle</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Procure to pay, order to cash, hire to retire, month end and year end</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Topics taught one by one, without the full flow</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>06</strong>
-                            <strong>Interview Readiness</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Mock interviews, SAP FICO question practice and project walk-throughs</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Interview prep limited, or charged extra</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>07</strong>
-                            <strong>Placement Support</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Placement cell at your ICA centre and interview calls from hiring partners</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Job links shared on a group</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row">
-                            <strong>08</strong>
-                            <strong>Training Support</strong>
-                        </th>
-                        <td>
-                            <strong>✓</strong>
-                            <p>Doubt-clearing sessions and your trainer in the room</p>
-                        </td>
-                        <td>
-                            <strong>—</strong>
-                            <p>Support by email or chat only</p>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            {!! $contentMain->why_choose_description !!}
         </div>
 
     </div>
@@ -1193,34 +565,14 @@
         <div class="sap-fees-content">
 
             <div class="sap-fees-section-heading">
-                <h2>SAP FICO course fees</h2>
+                <h2>{{(isset($contentMain)) ? $contentMain->name : "Default Page" }} fees</h2>
 
-                <p>
-                    The fee depends on your centre and on whether you choose classroom or hybrid.
-                    Share your pincode and we send the exact fee for your nearest centre on WhatsApp.
-                </p>
+                <p> {{ $contentMain->fees_subtitle }} </p>
             </div>
 
             <h3 class="sap-fees-subtitle">Included in the fees</h3>
 
-            <div class="sap-fees-list">
-                <ul>
-                    <li>
-                        <p>Trainer-led classroom sessions</p>
-                    </li>
-                    <li>
-                        <p>Practice on an SAP S/4HANA system at the centre</p>
-                    </li>
-                    <li>
-                        <p>Study material and a T-code sheet</p>
-                    </li>
-                    <li>
-                        <p>ICA and NSDC certificate, plus the SAP course completion certificate</p>
-                    </li>
-                    <li>
-                        <p>Resume help, mock interviews and placement support from your centre</p>
-                    </li>
-                </ul>
+            <div class="sap-fees-list">{!! $contentMain->fees_description !!}
             </div>
 
         </div>
@@ -1255,61 +607,18 @@
 </section>
 
 
-
 <section class="course-location-section">
         <div class="container">
             <div class="row">
                 <div class="col-lg-12">
-                    <h2>Find Excel Course In Your City</h2>
+                    <h2>Find {{ $contentMain->course_short_name }} In Your City</h2>
                 </div>
                 <div class="col-lg-12">
-                    <ul>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-kolkata" target="_blank">
-                                Advance excel course in kolkata
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-delhi" target="_blank">
-                                Advanced excel course in Delhi
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-mumbai" target="_blank">
-                                Advanced excel course in mumbai
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-chennai" target="_blank">
-                                Advanced excel course in Chennai
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-hyderabad" target="_blank">
-                                Advanced excel course in Hyderabad
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-ahmedabad" target="_blank">
-                                Advanced excel course in Ahmedabad
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-bangalore" target="_blank">
-                                Advanced excel course in Bangalore
-                            </a>
-                        </li>
-                        <li>
-                            <a href="https://www.icajobguarantee.com/location/advanced-excel-course-in-pune" target="_blank">
-                                Advanced excel course in Pune
-                            </a>
+                  {!! $contentMain->course_in_your_city !!} 
                 </div>
             </div>
         </div>
     </section>
-
-
-    
     
 
     @include('common.faq')
