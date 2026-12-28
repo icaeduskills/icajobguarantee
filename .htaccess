@@ -66,5 +66,5 @@ RedirectMatch 404 ^/storage/(framework|logs)/
 # Please do not remove
 Redirect 301 /franchise-opportunity https://franchise.icajobguarantee.com/
 Redirect 301 /blog/tag/ica-franchise-opportunity https://franchise.icajobguarantee.com/blog/
-Redirect 301 /centers/dombivli-east-thane /centers/dombivli-Kelkar-rd
+Redirect 301 /centers/dombivli-east-thane /centers/dombivli-kelkar-rd
 # Please do not remove
