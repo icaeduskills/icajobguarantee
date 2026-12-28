@@ -385,6 +385,7 @@ ul.module-tab li.active {
   padding: 0.6rem 1.5rem;
   margin: 0.6rem 0;
   display: inline-block;
+  width: 17%;
 }
 
 .course-viewer {
