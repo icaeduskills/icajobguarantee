@@ -23,7 +23,7 @@
                         <i class="fas fa-chevron-right"></i>
                     </span> 
                     <span class="breadcrumbElement"> 
-                        Google Reviews
+                        Google Reviews 
                     </span>
                 </div>
                 <div class="inner-banner-content">
