@@ -242,8 +242,8 @@ class IndexController extends Controller
                 $postData["lastname"] = implode(" ", $nameArray);
                 $postData["city"] = $leadFromdb->city;
                 $postData["center"] = $leadFromdb->center;
-                $eeResponse = $this->b2cLeadCaptureToExtraage($postData);
                 $agnyxResponse = $this->b2cLeadCaptureLeadToAgnyx($postData);
+                $eeResponse = $this->b2cLeadCaptureToExtraage($postData);
                 $response = [
                     'crm_status' => ($eeResponse['result'] == "Success")?"1":"0",
                     'crm_response' => $eeResponse,
