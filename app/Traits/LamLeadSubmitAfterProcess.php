@@ -141,6 +141,7 @@ trait LamLeadSubmitAfterProcess
             "campaign"          => $postData["utm_campaign"] ?? ($postData["campaign"] ?? ""),
             "course"            => isset($postData["course_id"])? getErpCourseCode($postData["course_id"])->course_erp_code: "Not Decided Yet",
             "city"              => $postData["city"] ?? "",
+            "center"            => isset($postData["center"]) ? $postData["center"]:"",
             "date_of_birth"     => $postData["date_of_birth"] ?? "",
             "guardian_name"     => $postData["guardian_name"] ?? ($postData["father_name"] ?? ""),
             "guardian_mobile"   => $postData["guardian_mobile"] ?? ($postData["parent_mobile_number"] ?? ($postData["alternate_mobile_number"] ?? "")),
@@ -153,8 +154,43 @@ trait LamLeadSubmitAfterProcess
             "gclid"             => $postData["gclid"] ?? "",
             "fbclid"            => $postData["fbclid"] ?? "",
             "pincode"           => $postData["pincode"] ?? "",
-            "module"            => "raw"
+            "module"            => "raw",
+            "notes" => '',
         ];
+        if(isset($postData["experience"])){
+            $apiData['notes'] = $apiData['notes'].' Experience: '.$postData["experience"].' | ';
+        }
+        if(isset($postData["experience"]) && $postData["experience"] == "Other" ) {
+            $apiData['Experience'] = " ".$apiData['notes'].'-'.$postData["other_experience"];
+        }
+        if(isset($postData["date_of_birth"])) {
+            $apiData['notes'] = $apiData['notes'].'DOB: '.$postData['date_of_birth'].' | ';
+        }
+        if(isset($postData["alternate_mobile_number"])) {
+            $apiData['notes'] = $apiData['notes'].'Alternate Mobile Number: '.$postData['alternate_mobile_number'].' | ';
+        }
+        if(isset($postData["occupation"])){
+            $apiData['notes'] = $apiData['notes'].' Occupation: '.$postData["occupation"].' | ';
+        }
+        if(isset($postData["career_option"])){
+            $apiData['notes'] = $apiData['notes'].' Career: '.$postData["career_option"];
+        }
+        if(isset($postData["career_option"]) && $postData["career_option"] == "Other"){
+            $apiData['notes'] = " ".$apiData['notes'].' -'.$postData["other_career_option"].' | ';
+        }
+        if(isset($postData["year_of_study"])){
+            $apiData['notes'] = $apiData['notes'].' Year of Study: '.$postData["year_of_study"].' | ';
+        }
+        if(isset($postData["semester"])){
+            $apiData['notes'] = $apiData['notes'].' Semester: '.$postData["semester"].' | ';
+        }
+        if(isset($postData["session"])){
+            $apiData['notes'] = $apiData['notes'].' Session:'.$postData["session"].' | ';
+        }
+        if(isset($postData["interested_in"])){
+            $apiData['notes'] = $apiData['notes'].' Interested In:'.$postData["interested_in"].' | ';
+        }
+
         $headers = [
             "Content-Type: application/json",
             "access-key: ak_417144ad2a0e8c90ae4577f4",

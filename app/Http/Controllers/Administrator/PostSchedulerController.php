@@ -915,19 +915,67 @@ class PostSchedulerController extends Controller
         $prefetchedSources = [];
         $liveWebContext = '';
         if ($webSearchEnabled) {
-            $newsTopic = $competitorNotes !== '' ? '' : 'accounting Tally GST vocational skill training marketing India';
+            $newsTopic = $competitorNotes !== '' ? '' : "{$platformMeta['short']} accounting Tally GST vocational skill training marketing India";
             $gathered = $webService->gatherLiveWebContext($competitorNotes, $newsTopic, true);
             $liveWebContext = $gathered['context'];
-            $prefetchedSources = $gathered['sources'];
+            $prefetchedSources = $this->filterCompetitorSourcesForPlatform($gathered['sources'], $platform);
         }
 
         $prompt = $this->buildCompetitorAnalysisPrompt($platform, $platformMeta, $competitorNotes, $recentTopics, $liveWebContext, $postCount);
 
         try {
-            $maxTokens = $postCount > 10 ? 8192 : 4096;
+            $maxTokens = $postCount > 5 ? 8192 : 4096;
             $aiResult = $this->dispatchCompetitorAiCompletion($webService, $preferredAi, $aiProviders, $prompt, $webSearchEnabled, $maxTokens);
             $parsed = $this->parseCompetitorAiJson($aiResult['text'], $platformMeta['name'], $platform, $postCount);
-            $mergedSources = $webService->dedupeSources($aiResult['sources'] ?? [], $prefetchedSources);
+
+            // Top up automatically if AI returned fewer distinct target-platform posts than requested (up to 3 continuation passes)
+            $collectedPosts = [];
+            $seenTopics = [];
+            foreach ($parsed['posts'] as $postRow) {
+                $topicKey = mb_strtolower(trim((string) ($postRow['topic'] ?? '')));
+                if ($topicKey === '' || isset($seenTopics[$topicKey])) {
+                    continue;
+                }
+                $seenTopics[$topicKey] = true;
+                $collectedPosts[] = $postRow;
+            }
+
+            $topUpAttempt = 0;
+            while (count($collectedPosts) < $postCount && $topUpAttempt < 3) {
+                $topUpAttempt++;
+                $remainingCount = $postCount - count($collectedPosts);
+                $topUpPrompt = $this->buildCompetitorTopUpPrompt($platform, $platformMeta, $competitorNotes, $collectedPosts, $remainingCount);
+                try {
+                    $extraResult = $this->dispatchCompetitorAiCompletion($webService, $aiResult['provider'], $aiProviders, $topUpPrompt, false, 8192);
+                    $extraParsed = $this->parseCompetitorAiJson($extraResult['text'], $platformMeta['name'], $platform, 0);
+                } catch (\Throwable $ignore) {
+                    break;
+                }
+
+                $addedCount = 0;
+                foreach ($extraParsed['posts'] as $extraRow) {
+                    $topicKey = mb_strtolower(trim((string) ($extraRow['topic'] ?? '')));
+                    if ($topicKey === '' || isset($seenTopics[$topicKey])) {
+                        continue;
+                    }
+                    $seenTopics[$topicKey] = true;
+                    $collectedPosts[] = $extraRow;
+                    $addedCount++;
+                    if (count($collectedPosts) >= $postCount) {
+                        break;
+                    }
+                }
+
+                if ($addedCount === 0) {
+                    break;
+                }
+            }
+
+            $finalPosts = array_slice($collectedPosts, 0, $postCount);
+            $mergedSources = $this->filterCompetitorSourcesForPlatform(
+                $webService->dedupeSources($aiResult['sources'] ?? [], $prefetchedSources),
+                $platform
+            );
 
             $resultPayload = [
                 'id'                   => (string) Str::uuid(),
@@ -943,7 +991,7 @@ class PostSchedulerController extends Controller
                 'sources'              => $mergedSources,
                 'competitor_input'     => $competitorNotes,
                 'strategy_summary'     => $parsed['strategy_summary'],
-                'posts'                => $parsed['posts'],
+                'posts'                => $finalPosts,
                 'generated_at'         => now()->toDateTimeString(),
             ];
 
@@ -956,7 +1004,7 @@ class PostSchedulerController extends Controller
                 'platform_name'    => $platformMeta['name'],
                 'provider_name'    => $aiResult['provider_name'],
                 'model'            => $aiResult['model'],
-                'post_count'       => count($parsed['posts']),
+                'post_count'       => count($finalPosts),
                 'competitor_input' => Str::limit($competitorNotes, 120),
                 'generated_at'     => $resultPayload['generated_at'],
             ]);
@@ -1090,6 +1138,14 @@ class PostSchedulerController extends Controller
             default     => ['domain' => $platformMeta['name'], 'example' => 'https://...'],
         };
 
+        $otherPlatformLabels = [];
+        foreach (self::SOCIAL_PLATFORMS as $pKey => $pInfo) {
+            if ($pKey !== $platform) {
+                $otherPlatformLabels[] = $pInfo['name'];
+            }
+        }
+        $forbiddenPlatformsText = implode(', ', $otherPlatformLabels);
+
         return <<<PROMPT
 You are a senior social media strategist and competitive intelligence analyst specializing in Indian vocational accounting, finance, and career education.
 
@@ -1113,31 +1169,76 @@ PASTED COMPETITOR URLS FROM ADMIN (inspect & prioritize in external_post_url whe
 ADMIN COMPETITOR INPUT / HANDLES / CAMPAIGN BRIEF:
 {$notesSection}{$liveContextSection}
 
-MANDATORY RESEARCH & LINK RULES:
-1. Actively search live web results (e.g., site:{$platformUrlGuide['domain']}) for SPECIFIC, REAL high-performing competitor posts, reels, videos, or campaigns from Indian career-education / accounting / Tally / GST / finance / skilling competitors (such as Henry Harvin, Tally Education, EduBridge, IACM, Laqshya, NIIT, upGrad, Coursera career pages, or exact handles/brands mentioned above by admin).
-2. For each row, ground `competitor_benchmark` in a concrete observed competitor post (brand/handle, post hook/headline, and why it achieved high reach, views, likes, comments, saves, or leads).
-3. For `external_post_url`, supply the EXACT verified direct post link ({$platformUrlGuide['example']}) found in your live web search tool results, fetched sources, or PASTED COMPETITOR URLS (or the verified competitor channel/page URL only if search returned the profile without a permalink).
-4. STRICT ACCURACY: Never invent, guess, alter, or synthesize fake URLs, fake post IDs, or fake timestamps. Only leave `external_post_url` as "" when no verified matching URL appeared in your search/fetched context.
+STRICT PLATFORM LOCK & RESEARCH RULES:
+1. PLATFORM EXCLUSIVITY: Analyze ONLY {$platformMeta['name']} ({$platformUrlGuide['domain']}). Every post format, competitor benchmark, and `external_post_url` MUST belong exclusively to {$platformMeta['name']}. NEVER include or link posts from {$forbiddenPlatformsText} — even if live search returns YouTube videos or Instagram links, ignore/exclude those off-platform results completely.
+2. Actively search live web results (e.g., site:{$platformUrlGuide['domain']}) for SPECIFIC, REAL high-performing competitor posts, reels, videos, or campaigns on {$platformMeta['name']} from Indian career-education / accounting / Tally / GST / finance / skilling competitors (such as Henry Harvin, Tally Education, EduBridge, IACM, Laqshya, NIIT, upGrad, or exact handles/brands mentioned above by admin).
+3. For each row, ground `competitor_benchmark` in a concrete competitor post on {$platformMeta['name']} (brand/handle, post hook/headline, and why it achieved high reach, views, likes, comments, saves, or leads).
+4. For `external_post_url`, supply ONLY a verified {$platformUrlGuide['domain']} link ({$platformUrlGuide['example']}) found in your live web search tool results, fetched sources, or PASTED COMPETITOR URLS (or the verified competitor {$platformMeta['short']} page/profile URL). NEVER output URLs from other social networks, and NEVER invent or alter a URL. Only set `external_post_url` to "" when no verified {$platformUrlGuide['domain']} link is available.
+5. EXACT OUTPUT COUNT REQUIRED: The JSON `"posts"` array MUST contain EXACTLY {$postCount} distinct objects (1 through {$postCount}). Do NOT stop at 5 or 7 items. Keep each string crisp and concise (1-2 short sentences per field) so all {$postCount} items fit completely inside valid JSON.
 
 TASK:
-Using live web/news search when enabled, identify real high-performing competitor posts and exact verified links on {$platformMeta['name']}, and generate a prioritized list of {$postCount} concrete social media posts that ICA Edu Skills should create next to outperform those competitors on Reach, Engagement, and Leads.
+Using live web/news search when enabled, identify high-performing competitor posts on {$platformMeta['name']} ONLY, and generate a prioritized list of {$postCount} concrete social media posts that ICA Edu Skills should create next on {$platformMeta['name']} to outperform those competitors on Reach, Engagement, and Leads.
 
 Return ONLY valid JSON matching this exact structure (no markdown code fences or commentary outside JSON):
 {
-  "strategy_summary": "2-3 concise sentences summarizing specific competitor posts/creators outperforming on {$platformMeta['name']}, what hooks/formats drive their engagement, and how ICA Edu Skills should win higher reach, engagement, and leads.",
+  "strategy_summary": "2-3 concise sentences summarizing specific competitor posts outperforming on {$platformMeta['name']}, what hooks/formats drive their engagement, and how ICA Edu Skills should win higher reach, engagement, and leads.",
   "posts": [
     {
-      "post_format": "Platform-native format e.g. Reel / Carousel / Document / Video / Short / Thread / GMB Offer",
-      "competitor_benchmark": "Competitor brand/handle + specific high-performing post title/hook + observed performance signals on {$platformMeta['name']}",
-      "external_post_url": "Exact verified post URL ({$platformUrlGuide['example']}) from live search results or pasted URLs; leave \"\" only if unavailable (never fabricate a URL)",
-      "competitor_post_datetime": "Exact observed publish date & time from search result/post metadata (or \"\" if unavailable)",
-      "topic": "Clear, compelling counter-post title/topic tailored to ICA Edu Skills",
+      "post_format": "{$platformMeta['short']}-native format ONLY",
+      "competitor_benchmark": "Competitor brand/handle + specific {$platformMeta['short']} post title/hook + observed performance signals",
+      "external_post_url": "Verified {$platformUrlGuide['domain']} URL only; \"\" if unavailable (never put another platform URL or fake URL)",
+      "competitor_post_datetime": "Observed publish date & time from search metadata (or \"\" if unavailable)",
+      "topic": "Clear counter-post title tailored to ICA Edu Skills on {$platformMeta['short']}",
       "category": "One of: Admissions, Placements, Workshops, Course Highlights, Testimonials, Offers",
-      "content_angle": "Hook line + core post structure + specific lead CTA",
-      "primary_keyword": "Primary SEO/social keyword",
-      "hashtags": "#Tag1 #Tag2 #Tag3 #ICAEduSkills",
+      "content_angle": "Hook line + post structure + lead CTA",
+      "primary_keyword": "Primary keyword",
+      "hashtags": "#Tag1 #Tag2 #ICAEduSkills",
       "target_metric": "One of: Reach, Engagement, Leads, Reach + Engagement, Reach + Leads",
-      "why_it_works": "Brief rationale comparing against the competitor post and tying to ICA Edu Skills business model",
+      "why_it_works": "1 concise sentence comparing against the {$platformMeta['short']} competitor post & ICA business model",
+      "best_time": "Suggested posting day/time in IST"
+    }
+  ]
+}
+PROMPT;
+    }
+
+    /**
+     * Build follow-up continuation prompt when initial AI pass returned fewer posts than requested.
+     */
+    protected function buildCompetitorTopUpPrompt(
+        string $platform,
+        array $platformMeta,
+        string $competitorNotes,
+        array $existingPosts,
+        int $remainingCount
+    ): string {
+        $existingTopics = implode("\n- ", array_map(fn ($r) => (string) ($r['topic'] ?? ''), $existingPosts));
+        $notesNote = $competitorNotes !== '' ? "\nADMIN BRIEF:\n{$competitorNotes}" : '';
+
+        return <<<PROMPT
+You are continuing an ICA Edu Skills social media competitor strategy strictly for {$platformMeta['name']} ({$platformMeta['short']}).
+{$notesNote}
+
+ALREADY GENERATED POSTS (DO NOT REPEAT OR CLOSELY DUPLICATE THESE):
+- {$existingTopics}
+
+REQUIREMENT:
+Generate EXACTLY {$remainingCount} MORE distinct, non-duplicate post suggestions strictly for {$platformMeta['name']} ({$platformMeta['short']}-native formats ONLY; NEVER suggest YouTube, Instagram, LinkedIn, or X formats if they are not {$platformMeta['short']}).
+Keep every field crisp (1 short sentence). Return ONLY valid JSON:
+{
+  "posts": [
+    {
+      "post_format": "{$platformMeta['short']}-native format ONLY",
+      "competitor_benchmark": "Specific {$platformMeta['short']} competitor content benchmark for ICA Edu Skills niche",
+      "external_post_url": "",
+      "competitor_post_datetime": "",
+      "topic": "Distinct new post title tailored to ICA Edu Skills",
+      "category": "One of: Admissions, Placements, Workshops, Course Highlights, Testimonials, Offers",
+      "content_angle": "Hook line + core structure + lead CTA",
+      "primary_keyword": "Primary keyword",
+      "hashtags": "#Tag1 #Tag2 #ICAEduSkills",
+      "target_metric": "One of: Reach, Engagement, Leads, Reach + Engagement, Reach + Leads",
+      "why_it_works": "1 concise sentence tied to ICA Edu Skills business model",
       "best_time": "Suggested posting day/time in IST"
     }
   ]
@@ -1200,7 +1301,8 @@ PROMPT;
                         '',
                         [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                         $enableWebSearch,
-                        $enableWebSearch ? null : 'application/json'
+                        $enableWebSearch ? null : 'application/json',
+                        $maxTokens
                     ),
                     'claude' => $webService->callClaude(
                         $cfg['api_key'],
@@ -1247,7 +1349,9 @@ PROMPT;
             throw new \RuntimeException("AI returned an unexpected format while generating {$platformName} suggestions. Please try again.");
         }
 
-        $normalizedPosts = [];
+        $strictPosts = [];
+        $fallbackPosts = [];
+
         foreach ($decoded['posts'] as $row) {
             if (!is_array($row) || empty($row['topic'])) {
                 continue;
@@ -1255,20 +1359,30 @@ PROMPT;
 
             $rawUrl = trim((string) ($row['external_post_url'] ?? ''));
             $validUrl = '';
+            $isOtherSocialUrl = false;
             if ($rawUrl !== '' && filter_var($rawUrl, FILTER_VALIDATE_URL)) {
                 $scheme = strtolower((string) parse_url($rawUrl, PHP_URL_SCHEME));
                 if (in_array($scheme, ['http', 'https'], true)) {
-                    $validUrl = $rawUrl;
+                    $detectedUrlPlatform = $this->detectSocialPlatformFromUrl($rawUrl);
+                    if ($detectedUrlPlatform !== null && $detectedUrlPlatform !== $platformKey) {
+                        $isOtherSocialUrl = true;
+                    } else {
+                        $validUrl = $rawUrl;
+                    }
                 }
             }
+
+            $postFormat = trim((string) ($row['post_format'] ?? 'Post'));
+            $benchmarkText = trim((string) ($row['competitor_benchmark'] ?? ''));
+            $isWrongFormat = $this->isWrongPlatformFormat($postFormat, $platformKey);
 
             $topic = trim((string) ($row['topic'] ?? ''));
             $keyword = trim((string) ($row['primary_keyword'] ?? ''));
             $searchQuery = $keyword !== '' ? $keyword : $topic;
 
-            $normalizedPosts[] = [
-                'post_format'              => trim((string) ($row['post_format'] ?? 'Post')),
-                'competitor_benchmark'     => trim((string) ($row['competitor_benchmark'] ?? '')),
+            $builtRow = [
+                'post_format'              => $isWrongFormat ? (self::SOCIAL_PLATFORMS[$platformKey]['short'] ?? ucfirst($platformKey)) . ' Post' : $postFormat,
+                'competitor_benchmark'     => $benchmarkText,
                 'external_post_url'        => $validUrl,
                 'external_search_url'      => $this->buildPlatformPostSearchUrl($platformKey, $searchQuery),
                 'competitor_post_datetime' => trim((string) ($row['competitor_post_datetime'] ?? ($row['post_datetime'] ?? ''))),
@@ -1281,7 +1395,15 @@ PROMPT;
                 'why_it_works'             => trim((string) ($row['why_it_works'] ?? '')),
                 'best_time'                => trim((string) ($row['best_time'] ?? '')),
             ];
+
+            if ($isOtherSocialUrl || $isWrongFormat) {
+                $fallbackPosts[] = $builtRow;
+            } else {
+                $strictPosts[] = $builtRow;
+            }
         }
+
+        $normalizedPosts = !empty($strictPosts) ? $strictPosts : $fallbackPosts;
 
         if (empty($normalizedPosts)) {
             throw new \RuntimeException('No valid post suggestions were parsed from the AI output.');
@@ -1295,6 +1417,82 @@ PROMPT;
             'strategy_summary' => trim((string) ($decoded['strategy_summary'] ?? '')),
             'posts'            => $normalizedPosts,
         ];
+    }
+
+    /**
+     * Identify if an external URL belongs to a known social media network.
+     */
+    protected function detectSocialPlatformFromUrl(string $url): ?string
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $host = preg_replace('/^(www\.|m\.|l\.)/i', '', $host);
+        if ($host === '') {
+            return null;
+        }
+
+        $domainMap = [
+            'youtube'   => ['youtube.com', 'youtu.be', 'studio.youtube.com'],
+            'facebook'  => ['facebook.com', 'fb.com', 'fb.watch'],
+            'instagram' => ['instagram.com', 'instagr.am'],
+            'linkedin'  => ['linkedin.com', 'lnkd.in'],
+            'twitter'   => ['twitter.com', 'x.com', 't.co'],
+            'pinterest' => ['pinterest.com', 'pinterest.in', 'pin.it'],
+        ];
+
+        foreach ($domainMap as $platform => $domains) {
+            foreach ($domains as $d) {
+                if ($host === $d || str_ends_with($host, '.' . $d)) {
+                    return $platform;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Detect when AI returned a post_format explicitly belonging to another social network.
+     */
+    protected function isWrongPlatformFormat(string $postFormat, string $targetPlatform): bool
+    {
+        $lower = strtolower($postFormat);
+        $signals = [
+            'youtube'   => ['youtube short', 'youtube video', 'yt short'],
+            'instagram' => ['instagram reel', 'ig reel', 'instagram carousel', 'ig story'],
+            'facebook'  => ['facebook post', 'facebook reel', 'facebook live', 'fb post'],
+            'linkedin'  => ['linkedin post', 'linkedin article', 'linkedin carousel', 'linkedin document'],
+            'twitter'   => ['tweet', 'x thread', 'twitter thread'],
+            'pinterest' => ['pinterest pin', 'idea pin'],
+            'gmb'       => ['gmb post', 'gmb offer', 'google business post'],
+        ];
+
+        foreach ($signals as $platform => $keywords) {
+            if ($platform === $targetPlatform) {
+                continue;
+            }
+            foreach ($keywords as $kw) {
+                if (str_contains($lower, $kw)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Filter merged web/news research sources to strip links belonging to competing social platforms.
+     */
+    protected function filterCompetitorSourcesForPlatform(array $sources, string $targetPlatform): array
+    {
+        return array_values(array_filter($sources, function ($src) use ($targetPlatform) {
+            $url = is_array($src) ? trim((string) ($src['url'] ?? '')) : '';
+            if ($url === '') {
+                return false;
+            }
+            $detected = $this->detectSocialPlatformFromUrl($url);
+            return $detected === null || $detected === $targetPlatform;
+        }));
     }
 
     /**

@@ -197,12 +197,16 @@ class AiWebSearchService
         string $systemPrompt,
         array $contents,
         bool $enableWebSearch = true,
-        ?string $responseMimeType = null
+        ?string $responseMimeType = null,
+        int $maxTokens = 8192
     ): array {
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
         $basePayload = [
             'contents' => $contents,
         ];
+        if ($maxTokens > 0) {
+            $basePayload['generationConfig'] = ['maxOutputTokens' => $maxTokens];
+        }
         if (trim($systemPrompt) !== '') {
             $basePayload['systemInstruction'] = [
                 'parts' => [['text' => $systemPrompt]],
@@ -231,7 +235,9 @@ class AiWebSearchService
         }
 
         if ($responseMimeType !== null && $responseMimeType !== '') {
-            $basePayload['generationConfig'] = ['responseMimeType' => $responseMimeType];
+            $basePayload['generationConfig'] = array_merge($basePayload['generationConfig'] ?? [], [
+                'responseMimeType' => $responseMimeType,
+            ]);
         }
 
         $res = Http::withoutVerifying()->timeout(45)->withHeaders([
