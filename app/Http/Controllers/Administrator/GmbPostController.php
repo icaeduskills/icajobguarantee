@@ -297,61 +297,9 @@ class GmbPostController extends ReviewController
             ];
         }
 
-        $allCenters = Center::all()->keyBy('id');
-        $allCentersByPlace = Center::all()->keyBy('place_id');
-        $locations = collect($this->getLocations())->keyBy('place_id');
-
-        $resolvedPlaces = [];
-        foreach ($selectedPlaces as $placeIdentifier) {
-            $centerId    = null;
-            $placeId     = null;
-            $centreTitle = null;
-            $accountId   = null;
-            $locationId  = null;
-
-            // Place identifier can be center ID (numeric) or place_id string
-            if (is_numeric($placeIdentifier)) {
-                $centerId = (int)$placeIdentifier;
-                if (isset($allCenters[$centerId])) {
-                    $c = $allCenters[$centerId];
-                    $placeId = $c->place_id;
-                    $centreTitle = $c->name;
-                }
-            } elseif (is_string($placeIdentifier)) {
-                $placeId = $placeIdentifier;
-                if (isset($allCentersByPlace[$placeId])) {
-                    $c = $allCentersByPlace[$placeId];
-                    $centerId = $c->id;
-                    $centreTitle = $c->name;
-                } elseif (isset($locations[$placeId])) {
-                    $loc = $locations[$placeId];
-                    $centreTitle = $loc['centre'] ?? 'ICA Center';
-                    $accountId = $loc['account_id'] ?? null;
-                    $locationId = $loc['location_id'] ?? null;
-                }
-            }
-
-            if (!$centreTitle) {
-                $centreTitle = 'ICA Edu Skills';
-            }
-
-            // Ensure account_id / location_id are resolved if available in Google locations
-            if (empty($accountId) || empty($locationId)) {
-                if (!empty($placeId) && isset($locations[$placeId])) {
-                    $accountId = $locations[$placeId]['account_id'] ?? null;
-                    $locationId = $locations[$placeId]['location_id'] ?? null;
-                }
-            }
-
-            $resolvedPlaces[] = [
-                'identifier'   => $placeIdentifier,
-                'center_id'    => $centerId,
-                'place_id'     => $placeId,
-                'centre_title' => $centreTitle,
-                'account_id'   => $accountId,
-                'location_id'  => $locationId,
-            ];
-        }
+        $resolved = $this->resolveSelectedPlaces($selectedPlaces);
+        $resolvedPlaces = $resolved['places'];
+        $selectedPlaces = $resolved['identifiers'];
 
         $placesCount = count($resolvedPlaces);
         if ($placesCount === 0) {
@@ -376,13 +324,7 @@ class GmbPostController extends ReviewController
             'center_id'    => $firstPlace['center_id'],
         ]);
 
-        $rawPayload = [
-            'is_group'         => $isGroup,
-            'target_places'    => $selectedPlaces,
-            'places_count'     => $placesCount,
-            'places_details'   => $resolvedPlaces,
-            'first_place_name' => $firstPlace['centre_title'],
-        ];
+        $rawPayload = $this->buildPlacesRawPayload($resolvedPlaces, $selectedPlaces);
 
         try {
             Post::create([
@@ -562,12 +504,199 @@ class GmbPostController extends ReviewController
     }
 
     /**
+     * Resolve selected business place identifiers into normalized place detail arrays.
+     */
+    protected function resolveSelectedPlaces(array $selectedPlaces, array $existingDetails = []): array
+    {
+        $allCenters = Center::all()->keyBy('id');
+        $allCentersByPlace = $allCenters
+            ->filter(fn ($c) => !empty($c->place_id))
+            ->keyBy('place_id');
+        $locationsList = $this->getLocations();
+        $locationsByPlace = collect($locationsList)
+            ->filter(fn ($l) => !empty($l['place_id']))
+            ->keyBy('place_id');
+        $locationsByLocationId = collect($locationsList)
+            ->filter(fn ($l) => !empty($l['location_id']))
+            ->keyBy('location_id');
+
+        $existingByIdentifier = [];
+        $existingByCenterId = [];
+        $existingByPlaceId = [];
+        foreach ($existingDetails as $detail) {
+            if (!is_array($detail)) {
+                continue;
+            }
+            if (isset($detail['identifier']) && $detail['identifier'] !== '') {
+                $existingByIdentifier[(string) $detail['identifier']] = $detail;
+            }
+            if (!empty($detail['center_id'])) {
+                $existingByCenterId[(int) $detail['center_id']] = $detail;
+            }
+            if (!empty($detail['place_id'])) {
+                $existingByPlaceId[(string) $detail['place_id']] = $detail;
+            }
+        }
+
+        $resolvedPlaces = [];
+        $identifiers = [];
+        $seenKeys = [];
+
+        foreach ($selectedPlaces as $placeIdentifier) {
+            if (is_null($placeIdentifier) || trim((string) $placeIdentifier) === '') {
+                continue;
+            }
+
+            $rawId = trim((string) $placeIdentifier);
+            $centerId = null;
+            $placeId = null;
+            $centreTitle = null;
+            $accountId = null;
+            $locationId = null;
+
+            if (is_numeric($rawId)) {
+                $centerId = (int) $rawId;
+                if (isset($allCenters[$centerId])) {
+                    $c = $allCenters[$centerId];
+                    $placeId = $c->place_id ?: null;
+                    $centreTitle = $c->name;
+                } elseif (isset($existingByCenterId[$centerId])) {
+                    $prev = $existingByCenterId[$centerId];
+                    $placeId = $prev['place_id'] ?? null;
+                    $centreTitle = $prev['centre_title'] ?? null;
+                    $accountId = $prev['account_id'] ?? null;
+                    $locationId = $prev['location_id'] ?? null;
+                }
+            } elseif (str_starts_with($rawId, 'loc:')) {
+                $locKey = substr($rawId, 4);
+                $locationId = $locKey;
+                if (isset($locationsByLocationId[$locKey])) {
+                    $loc = $locationsByLocationId[$locKey];
+                    $placeId = $loc['place_id'] ?? null;
+                    $centreTitle = $loc['centre'] ?? null;
+                    $accountId = $loc['account_id'] ?? null;
+                    if (!empty($placeId) && isset($allCentersByPlace[$placeId])) {
+                        $centerId = $allCentersByPlace[$placeId]->id;
+                        $centreTitle = $allCentersByPlace[$placeId]->name;
+                    }
+                } elseif (isset($existingByIdentifier[$rawId])) {
+                    $prev = $existingByIdentifier[$rawId];
+                    $centerId = $prev['center_id'] ?? null;
+                    $placeId = $prev['place_id'] ?? null;
+                    $centreTitle = $prev['centre_title'] ?? null;
+                    $accountId = $prev['account_id'] ?? null;
+                }
+            } else {
+                $placeId = $rawId;
+                if (isset($allCentersByPlace[$placeId])) {
+                    $c = $allCentersByPlace[$placeId];
+                    $centerId = $c->id;
+                    $centreTitle = $c->name;
+                } elseif (isset($locationsByPlace[$placeId])) {
+                    $loc = $locationsByPlace[$placeId];
+                    $centreTitle = $loc['centre'] ?? 'ICA Center';
+                    $accountId = $loc['account_id'] ?? null;
+                    $locationId = $loc['location_id'] ?? null;
+                } elseif (isset($existingByPlaceId[$placeId])) {
+                    $prev = $existingByPlaceId[$placeId];
+                    $centerId = $prev['center_id'] ?? null;
+                    $centreTitle = $prev['centre_title'] ?? null;
+                    $accountId = $prev['account_id'] ?? null;
+                    $locationId = $prev['location_id'] ?? null;
+                } elseif (isset($existingByIdentifier[$rawId])) {
+                    $prev = $existingByIdentifier[$rawId];
+                    $centerId = $prev['center_id'] ?? null;
+                    $placeId = $prev['place_id'] ?? $rawId;
+                    $centreTitle = $prev['centre_title'] ?? null;
+                    $accountId = $prev['account_id'] ?? null;
+                    $locationId = $prev['location_id'] ?? null;
+                }
+            }
+
+            if (empty($accountId) || empty($locationId)) {
+                if (!empty($placeId) && isset($locationsByPlace[$placeId])) {
+                    $accountId = $accountId ?: ($locationsByPlace[$placeId]['account_id'] ?? null);
+                    $locationId = $locationId ?: ($locationsByPlace[$placeId]['location_id'] ?? null);
+                }
+            }
+
+            if (!$centreTitle && isset($existingByIdentifier[$rawId]['centre_title'])) {
+                $centreTitle = $existingByIdentifier[$rawId]['centre_title'];
+            }
+
+            $dedupeKey = $centerId
+                ? 'center_' . $centerId
+                : ($placeId ? 'place_' . $placeId : ($locationId ? 'loc_' . $locationId : 'id_' . $rawId));
+
+            if (isset($seenKeys[$dedupeKey])) {
+                continue;
+            }
+            $seenKeys[$dedupeKey] = true;
+
+            $canonicalIdentifier = $centerId ? (string) $centerId : ($placeId ?: $rawId);
+            $identifiers[] = $canonicalIdentifier;
+            $resolvedPlaces[] = [
+                'identifier'   => $canonicalIdentifier,
+                'center_id'    => $centerId,
+                'place_id'     => $placeId,
+                'centre_title' => $centreTitle ?: 'ICA Edu Skills',
+                'account_id'   => $accountId,
+                'location_id'  => $locationId,
+            ];
+        }
+
+        return [
+            'places'      => $resolvedPlaces,
+            'identifiers' => $identifiers,
+        ];
+    }
+
+    /**
+     * Build the raw JSON payload tracking target business places on a Post.
+     */
+    protected function buildPlacesRawPayload(array $resolvedPlaces, array $selectedIdentifiers, array $baseRaw = [], bool $preserveGoogleFields = false): array
+    {
+        $placesCount = count($resolvedPlaces);
+        $firstTitle = $resolvedPlaces[0]['centre_title'] ?? 'ICA Edu Skills';
+
+        $payload = $preserveGoogleFields ? $baseRaw : [];
+        $payload['is_group'] = ($placesCount > 1);
+        $payload['target_places'] = array_values($selectedIdentifiers);
+        $payload['places_count'] = $placesCount;
+        $payload['places_details'] = array_values($resolvedPlaces);
+        $payload['first_place_name'] = $firstTitle;
+
+        if (!$preserveGoogleFields) {
+            unset($payload['name'], $payload['searchUrl']);
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Check whether a resolved place detail matches the given post location identifiers.
+     */
+    protected function isPlaceMatchingPost(array $placeDetail, $centerId, $placeId, $locationId): bool
+    {
+        if (!empty($placeId) && !empty($placeDetail['place_id']) && $placeDetail['place_id'] === $placeId) {
+            return true;
+        }
+        if (!empty($centerId) && !empty($placeDetail['center_id']) && (int) $placeDetail['center_id'] === (int) $centerId) {
+            return true;
+        }
+        if (!empty($locationId) && !empty($placeDetail['location_id']) && $placeDetail['location_id'] === $locationId) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Publish a grouped draft post directly to all of its targeted Google Business Profiles
      */
     public function publishGroupedPostToGoogle(Post $post, $accessToken = null)
     {
         $accessToken = $accessToken ?: $this->getAccessToken();
-        $isConnected = !empty($accessToken);
 
         $raw = is_array($post->raw) ? $post->raw : json_decode($post->raw ?? '[]', true);
         $placesDetails = $raw['places_details'] ?? [];
@@ -576,37 +705,11 @@ class GmbPostController extends ReviewController
         if (empty($placesDetails)) {
             $targetPlaces = $raw['target_places'] ?? [];
             if (empty($targetPlaces)) {
-                $targetPlaces = array_filter([$post->place_id ?: $post->center_id]);
+                $targetPlaces = array_filter([$post->center_id ?: $post->place_id]);
             }
 
-            $allCenters = Center::all()->keyBy('id');
-            $allCentersByPlace = Center::all()->keyBy('place_id');
-            $locations = collect($this->getLocations())->keyBy('place_id');
-
-            foreach ($targetPlaces as $pId) {
-                $cId = null; $plId = null; $cTitle = null; $aId = null; $lId = null;
-                if (is_numeric($pId) && isset($allCenters[$pId])) {
-                    $c = $allCenters[$pId];
-                    $cId = $c->id; $plId = $c->place_id; $cTitle = $c->name;
-                } elseif (is_string($pId)) {
-                    $plId = $pId;
-                    if (isset($allCentersByPlace[$plId])) {
-                        $c = $allCentersByPlace[$plId];
-                        $cId = $c->id; $cTitle = $c->name;
-                    } elseif (isset($locations[$plId])) {
-                        $cTitle = $locations[$plId]['centre'] ?? 'ICA Center';
-                        $aId = $locations[$plId]['account_id'] ?? null;
-                        $lId = $locations[$plId]['location_id'] ?? null;
-                    }
-                }
-                $placesDetails[] = [
-                    'identifier'   => $pId,
-                    'center_id'    => $cId,
-                    'place_id'     => $plId,
-                    'centre_title' => $cTitle ?: 'ICA Edu Skills',
-                    'account_id'   => $aId,
-                    'location_id'  => $lId,
-                ];
+            if (!empty($targetPlaces)) {
+                $placesDetails = $this->resolveSelectedPlaces($targetPlaces)['places'];
             }
         }
 
@@ -620,6 +723,24 @@ class GmbPostController extends ReviewController
                 'location_id'  => $post->location_id,
             ];
         }
+
+        $res = $this->publishPlacesListToGoogle($post, $placesDetails, $accessToken);
+
+        // Delete the master draft group post now that live records have been created and published
+        try {
+            $post->delete();
+        } catch (\Exception $e) {}
+
+        return $res;
+    }
+
+    /**
+     * Create and publish live Post records for each place detail in the provided list.
+     */
+    protected function publishPlacesListToGoogle(Post $templatePost, array $placesDetails, $accessToken = null): array
+    {
+        $accessToken = $accessToken ?: $this->getAccessToken();
+        $isConnected = !empty($accessToken);
 
         $createdPosts = [];
         $publishedGbpCount = 0;
@@ -643,23 +764,23 @@ class GmbPostController extends ReviewController
                 $newPost = Post::create([
                     'post_id'         => $uniquePostId,
                     'google_post_id'  => $uniquePostId,
-                    'topic_type'      => $post->topic_type,
+                    'topic_type'      => $templatePost->topic_type,
                     'state'           => 'LIVE',
                     'status'          => 1,
-                    'summary'         => $post->summary,
+                    'summary'         => $templatePost->summary,
                     'centre_title'    => $cTitle,
                     'center_id'       => $cId,
                     'place_id'        => $plId,
                     'account_id'      => $aId,
                     'location_id'     => $lId,
                     'search_url'      => $initialSearchUrl,
-                    'featured_image'  => $post->featured_image,
-                    'media'           => $post->media,
-                    'call_to_action'  => $post->call_to_action,
-                    'cta_action_type' => $post->cta_action_type,
-                    'cta_url'         => $post->cta_url,
-                    'offer'           => $post->offer,
-                    'event'           => $post->event,
+                    'featured_image'  => $templatePost->featured_image,
+                    'media'           => $templatePost->media,
+                    'call_to_action'  => $templatePost->call_to_action,
+                    'cta_action_type' => $templatePost->cta_action_type,
+                    'cta_url'         => $templatePost->cta_url,
+                    'offer'           => $templatePost->offer,
+                    'event'           => $templatePost->event,
                     'source'          => 'admin_publish',
                     'create_time'     => Carbon::now(),
                     'update_time'     => Carbon::now(),
@@ -686,11 +807,6 @@ class GmbPostController extends ReviewController
                 Log::error("Failed creating live post for center {$cTitle}: " . $e->getMessage());
             }
         }
-
-        // Delete the master draft group post now that live records have been created and published
-        try {
-            $post->delete();
-        } catch (\Exception $e) {}
 
         return [
             'success'       => true,
@@ -1235,6 +1351,17 @@ class GmbPostController extends ReviewController
      */
     public function update(Request $request, $id)
     {
+        if ($request->boolean('places_submitted')) {
+            $request->validate([
+                'places'  => 'required|array|min:1',
+                'summary' => 'required|string|max:3000',
+            ], [
+                'places.required'  => 'Please select at least one target business place.',
+                'places.min'       => 'Please select at least one target business place.',
+                'summary.required' => 'Please enter post summary / body text.',
+            ]);
+        }
+
         try {
             // Find post by primary ID, post_id, google_post_id, or uuid (even if soft-deleted)
             $post = Post::find($id);
@@ -1255,6 +1382,20 @@ class GmbPostController extends ReviewController
             if ($request->isMethod('GET') && !$request->hasAny(['summary', 'topic_type', 'publish_now', 'status'])) {
                 return redirect()->route('admin-gmb-posts')->with('message', "Viewing post #{$post->id}: {$post->centre_title}. Use the Proofread button in the table to edit.");
             }
+
+            $wasLive         = ($post->status == 1 && strtoupper((string) $post->state) !== 'DRAFT');
+            $wasGoogleSynced = $post->is_google_synced;
+            $origCenterId    = $post->center_id;
+            $origPlaceId     = $post->place_id;
+            $origLocationId  = $post->location_id;
+            $origRaw         = is_array($post->raw) ? $post->raw : (json_decode($post->raw ?? '[]', true) ?: []);
+            $origContentSig  = json_encode([
+                'topic_type'      => strtoupper((string) $post->topic_type),
+                'summary'         => trim((string) $post->summary),
+                'featured_image'  => (string) $post->featured_image,
+                'cta_action_type' => (string) $post->cta_action_type,
+                'cta_url'         => (string) $post->cta_url,
+            ]);
 
             $topicType = strtoupper($request->input('topic_type', $post->topic_type));
             $summary   = trim($request->input('summary', $post->summary));
@@ -1313,10 +1454,29 @@ class GmbPostController extends ReviewController
             $status     = $publishNow ? 1 : 0;
             $state      = ($status == 1) ? 'LIVE' : 'DRAFT';
 
-            // Ensure search_url is never null
-            $searchUrl = $post->search_url;
-            if (empty($searchUrl) || !str_contains($searchUrl, 'http')) {
-                $searchUrl = $this->generateGoogleSearchUrl($post);
+            $placesEdited = $request->boolean('places_submitted') || $request->has('places');
+            $resolvedPlaces = [];
+            $selectedIdentifiers = [];
+            $matchingOriginalPlace = null;
+            $additionalPlaces = [];
+
+            if ($placesEdited) {
+                $existingDetails = is_array($origRaw['places_details'] ?? null) ? $origRaw['places_details'] : [];
+                $resolved = $this->resolveSelectedPlaces($request->input('places', []), $existingDetails);
+                $resolvedPlaces = $resolved['places'];
+                $selectedIdentifiers = $resolved['identifiers'];
+
+                if (empty($resolvedPlaces)) {
+                    return redirect()->back()->withInput()->withErrors(['error' => 'Please select at least one valid target business place.']);
+                }
+
+                foreach ($resolvedPlaces as $pDetail) {
+                    if ($matchingOriginalPlace === null && $this->isPlaceMatchingPost($pDetail, $origCenterId, $origPlaceId, $origLocationId)) {
+                        $matchingOriginalPlace = $pDetail;
+                    } else {
+                        $additionalPlaces[] = $pDetail;
+                    }
+                }
             }
 
             $post->topic_type      = $topicType;
@@ -1330,10 +1490,105 @@ class GmbPostController extends ReviewController
             $post->cta_url         = $ctaUrl;
             $post->offer           = $offerData;
             $post->event           = $eventData;
-            $post->search_url      = $searchUrl;
             $post->status          = $status;
             $post->state           = $state;
             $post->update_time     = Carbon::now();
+
+            $newContentSig = json_encode([
+                'topic_type'      => strtoupper((string) $post->topic_type),
+                'summary'         => trim((string) $post->summary),
+                'featured_image'  => (string) $post->featured_image,
+                'cta_action_type' => (string) $post->cta_action_type,
+                'cta_url'         => (string) $post->cta_url,
+            ]);
+
+            // Keep an already-synced live single Google post anchored to its original place and only publish newly added places
+            if ($placesEdited && $publishNow && count($resolvedPlaces) > 1 && $wasLive && $wasGoogleSynced && $matchingOriginalPlace !== null) {
+                $post->centre_title = $matchingOriginalPlace['centre_title'];
+                $post->center_id    = $matchingOriginalPlace['center_id'];
+                $post->place_id     = $matchingOriginalPlace['place_id'];
+                $post->account_id   = $matchingOriginalPlace['account_id'];
+                $post->location_id  = $matchingOriginalPlace['location_id'];
+                $post->raw          = $this->buildPlacesRawPayload([$matchingOriginalPlace], [$matchingOriginalPlace['identifier']], $origRaw, true);
+                if (empty($post->getAttributes()['search_url']) || !str_contains((string) $post->getAttributes()['search_url'], 'http')) {
+                    $post->search_url = $this->generateGoogleSearchUrl($post);
+                }
+                $post->save();
+
+                $accessToken = $this->getAccessToken();
+                $googleCount = 0;
+                $gbpErrors = [];
+
+                if (!empty($accessToken) && $newContentSig !== $origContentSig) {
+                    $origRes = $this->sendPostToGoogle($post, $accessToken);
+                    if ($origRes['success']) {
+                        $googleCount++;
+                    } else {
+                        $gbpErrors[] = "{$post->centre_title}: " . ($origRes['error'] ?? 'API Notice');
+                    }
+                }
+
+                $additionalRes = $this->publishPlacesListToGoogle($post, $additionalPlaces, $accessToken);
+                $totalPublished = 1 + $additionalRes['total'];
+                $googleCount += $additionalRes['google_count'];
+                $gbpErrors = array_merge($gbpErrors, $additionalRes['google_errors']);
+
+                $msg = "Post updated and published across {$totalPublished} Google Business Profiles ({$additionalRes['total']} newly added)!";
+                if (!empty($accessToken)) {
+                    if ($googleCount > 0) {
+                        $msg .= " ({$googleCount} pushed to Google Business Profile!).";
+                    }
+                    if (!empty($gbpErrors)) {
+                        $msg .= " Note: Some sync notices: " . implode('; ', array_slice($gbpErrors, 0, 2));
+                    }
+                } else {
+                    $msg .= " (Note: Google account is disconnected; posts were published on website portal with Google search links. Connect Google in top bar to sync directly to GBP).";
+                }
+
+                return redirect()->route('admin-gmb-posts', ['tab' => 'published'])->with('message', $msg);
+            }
+
+            if ($placesEdited) {
+                $placesCount = count($resolvedPlaces);
+                $isGroupPlaces = ($placesCount > 1);
+                $firstPlace = $resolvedPlaces[0];
+                $keepSingleGoogleSync = (!$isGroupPlaces && $matchingOriginalPlace !== null && $wasGoogleSynced);
+
+                $post->centre_title = $isGroupPlaces
+                    ? "{$placesCount} Business Places ({$firstPlace['centre_title']} + " . ($placesCount - 1) . " more)"
+                    : $firstPlace['centre_title'];
+                $post->center_id   = $firstPlace['center_id'];
+                $post->place_id    = $firstPlace['place_id'];
+                $post->account_id  = $firstPlace['account_id'];
+                $post->location_id = $firstPlace['location_id'];
+
+                if ($keepSingleGoogleSync) {
+                    $post->raw = $this->buildPlacesRawPayload($resolvedPlaces, $selectedIdentifiers, $origRaw, true);
+                } else {
+                    // Place changed or converted to a multi-place group: clear stale Google single-post identifiers
+                    $post->name = null;
+                    if ($post->source === 'google') {
+                        $post->source = $publishNow ? 'admin_publish' : 'admin_draft';
+                    }
+                    if (!empty($post->google_post_id) && !str_starts_with((string) $post->google_post_id, 'draft_')) {
+                        $post->google_post_id = $isGroupPlaces
+                            ? ('draft_group_' . time() . '_' . Str::lower(Str::random(8)))
+                            : null;
+                    }
+                    $post->raw = $this->buildPlacesRawPayload($resolvedPlaces, $selectedIdentifiers, $origRaw, false);
+                    $post->search_url = $this->generateGoogleSearchUrl((object)[
+                        'place_id'     => $firstPlace['place_id'],
+                        'centre_title' => $firstPlace['centre_title'],
+                        'center_id'    => $firstPlace['center_id'],
+                    ]);
+                }
+            }
+
+            // Ensure search_url is never null
+            if (empty($post->getAttributes()['search_url']) || !str_contains((string) $post->getAttributes()['search_url'], 'http')) {
+                $post->search_url = $this->generateGoogleSearchUrl($post);
+            }
+
             $post->save();
 
             $isGroup = $post->is_group && $post->places_count > 1;

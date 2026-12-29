@@ -651,7 +651,7 @@
                                                id="place_check_{{ $loop->index }}" 
                                                onchange="updateSelectedPlacesCount()">
                                         <label class="form-check-label w-100 cursor-pointer" for="place_check_{{ $loop->index }}">
-                                            <div class="fw-semibold text-dark text-truncate" style="max-width: 280px;" title="{{ $place['name'] }}">
+                                            <div class="fw-semibold text-dark text-wrap text-break" style="font-size: 12px;" title="{{ $place['name'] }}">
                                                 {{ $place['name'] }}
                                             </div>
                                             <div class="d-flex align-items-center gap-1 mt-1 small text-muted" style="font-size: 11px;">
@@ -821,7 +821,7 @@
      PROOFREAD & EDIT POST MODAL (#proofreadPostModal)
      ========================================================================= -->
 <div class="modal fade" id="proofreadPostModal" tabindex="-1" aria-labelledby="proofreadPostModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content shadow-lg">
             <div class="modal-header bg-label-primary py-3">
                 <h5 class="modal-title fw-bold" id="proofreadPostModalLabel">
@@ -833,85 +833,155 @@
             <form method="POST" id="proofreadPostForm" action="" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
+                <input type="hidden" name="places_submitted" value="1">
                 <div class="modal-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-8">
-                            <!-- Group Target Places Container (shown when post is a group post) -->
-                            <div id="proofreadGroupPlacesSection" class="p-3 bg-label-primary rounded border border-primary border-opacity-25 mb-3 d-none">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div class="row g-4">
+                        <!-- LEFT COLUMN: Editable Target Business Places -->
+                        <div class="col-lg-5 border-end">
+                            <div id="proofreadGroupPlacesSection" class="p-3 bg-label-primary rounded border border-primary border-opacity-25 h-100 d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
                                     <span class="fw-bold text-primary">
                                         <i class="bx bx-buildings me-1"></i> Target Business Places (<span id="proofreadPlacesCount">0</span>)
                                     </span>
-                                    <span class="badge bg-primary">Single Proofread &rarr; Multi-Publish</span>
+                                    <span id="proofreadPlacesModeBadge" class="badge bg-primary">Single Place</span>
                                 </div>
                                 <p class="small text-muted mb-2" style="font-size: 11.5px;">
-                                    Proofread the content once below. Clicking <strong>"Publish Live Now"</strong> will simultaneously push this post to all <strong id="proofreadPlacesCountText">0</strong> Google Business Profiles:
+                                    Remove or add target Google Business Profiles below. Clicking <strong>"Publish Live Now"</strong> will push this post to all <strong id="proofreadPlacesCountText">0</strong> selected place(s):
                                 </p>
-                                <div id="proofreadPlacesBadgesContainer" class="d-flex flex-wrap gap-1 p-2 bg-white rounded border" style="max-height: 120px; overflow-y: auto;">
+
+                                <!-- Selected Places Removable Chips -->
+                                <div id="proofreadPlacesBadgesContainer" class="d-flex flex-wrap gap-1 p-2 bg-white rounded border mb-2" style="max-height: 115px; overflow-y: auto;">
                                     <!-- Populated dynamically by JS -->
                                 </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Center / Business Place</label>
-                                <input type="text" id="proofreadCenterTitle" class="form-control bg-light" readonly>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Topic Type</label>
-                                <select name="topic_type" id="proofreadTopicType" class="form-select">
-                                    <option value="STANDARD">What's New (Standard)</option>
-                                    <option value="OFFER">Special Offer</option>
-                                    <option value="EVENT">Event / Workshop</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Summary / Body Text</label>
-                                <textarea name="summary" id="proofreadSummary" class="form-control" rows="5" required></textarea>
-                            </div>
-                            <div class="row g-2">
-                                <div class="col-md-5">
-                                    <label class="form-label fw-semibold">CTA Button</label>
-                                    <select name="cta_action_type" id="proofreadCtaType" class="form-select">
-                                        <option value="LEARN_MORE">Learn More</option>
-                                        <option value="SIGN_UP">Sign Up</option>
-                                        <option value="BOOK">Book Now</option>
-                                        <option value="CALL">Call Now</option>
-                                        <option value="NONE">None</option>
-                                    </select>
+                                <div id="proofreadPlacesError" class="text-danger small fw-semibold mb-2 d-none">
+                                    <i class="bx bx-error-circle me-1"></i> Please select at least one target business place.
                                 </div>
-                                <div class="col-md-7">
-                                    <label class="form-label fw-semibold">Button URL</label>
-                                    <input type="url" name="cta_url" id="proofreadCtaUrl" class="form-control">
+
+                                <!-- Place Search & Zone Filters -->
+                                <div class="mb-2">
+                                    <div class="input-group input-group-sm mb-2">
+                                        <span class="input-group-text"><i class="bx bx-search"></i></span>
+                                        <input type="text" id="proofreadPlaceSearchInput" class="form-control" placeholder="Search center by name, city..." onkeyup="filterProofreadPlacesList()">
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-primary bg-white" onclick="selectAllProofreadPlaces(true)">Select All</button>
+                                            <button type="button" class="btn btn-outline-secondary bg-white" onclick="selectAllProofreadPlaces(false)">Deselect All</button>
+                                        </div>
+                                        <select id="proofreadPlaceZoneFilter" class="form-select form-select-sm w-auto" onchange="filterProofreadPlacesList()">
+                                            <option value="">All Zones</option>
+                                            @foreach($accounts as $accId => $zName)
+                                                <option value="{{ strtolower($zName) }}">{{ $zName }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Scrollable Business Places Checklist -->
+                                <div class="border rounded p-2 bg-light flex-grow-1" style="max-height: 300px; overflow-y: auto;" id="proofreadPlacesCheckboxContainer">
+                                    @forelse($businessPlaces as $place)
+                                        @php
+                                            $placeVal = !empty($place['id']) ? $place['id'] : ($place['place_id'] ?? '');
+                                        @endphp
+                                        <div class="form-check p-2 rounded mb-1 bg-white border proofread-place-item-row"
+                                             data-name="{{ strtolower($place['name']) }}"
+                                             data-city="{{ strtolower($place['city'] ?? '') }}"
+                                             data-zone="{{ strtolower($place['zone'] ?? '') }}">
+                                            <input class="form-check-input proofread-place-checkbox"
+                                                   type="checkbox"
+                                                   name="places[]"
+                                                   value="{{ $placeVal }}"
+                                                   data-center-id="{{ $place['id'] ?? '' }}"
+                                                   data-place-id="{{ $place['place_id'] ?? '' }}"
+                                                   data-location-id="{{ $place['location_id'] ?? '' }}"
+                                                   data-place-name="{{ $place['name'] }}"
+                                                   id="proofread_place_check_{{ $loop->index }}"
+                                                   onchange="updateProofreadPlacesUI()">
+                                            <label class="form-check-label w-100 cursor-pointer" for="proofread_place_check_{{ $loop->index }}">
+                                                <div class="fw-semibold text-dark text-wrap text-break" title="{{ $place['name'] }}">
+                                                    {{ $place['name'] }}
+                                                </div>
+                                                <div class="d-flex align-items-center gap-1 mt-1 small text-muted flex-wrap" style="font-size: 11px;">
+                                                    @if(!empty($place['city']))
+                                                        <span><i class="bx bx-buildings"></i> {{ $place['city'] }}</span> &middot;
+                                                    @endif
+                                                    <span class="badge bg-label-info py-0 px-1">{{ $place['zone'] ?? 'ICA' }}</span>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    @empty
+                                        <p class="text-muted small p-3 text-center mb-0">No business places found.</p>
+                                    @endforelse
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Featured Image</label>
-                                <div class="border rounded p-1 text-center bg-light mb-2">
-                                    <img id="proofreadImagePreview" src="" alt="Post Image" class="img-fluid rounded" style="max-height: 140px; object-fit: cover;">
+
+                        <!-- RIGHT COLUMN: Post Content, Media & Status -->
+                        <div class="col-lg-7">
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Center / Business Place</label>
+                                        <input type="text" id="proofreadCenterTitle" class="form-control bg-light" readonly>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Topic Type</label>
+                                        <select name="topic_type" id="proofreadTopicType" class="form-select">
+                                            <option value="STANDARD">What's New (Standard)</option>
+                                            <option value="OFFER">Special Offer</option>
+                                            <option value="EVENT">Event / Workshop</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Summary / Body Text</label>
+                                        <textarea name="summary" id="proofreadSummary" class="form-control" rows="6" required></textarea>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-md-5">
+                                            <label class="form-label fw-semibold">CTA Button</label>
+                                            <select name="cta_action_type" id="proofreadCtaType" class="form-select">
+                                                <option value="LEARN_MORE">Learn More</option>
+                                                <option value="SIGN_UP">Sign Up</option>
+                                                <option value="BOOK">Book Now</option>
+                                                <option value="CALL">Call Now</option>
+                                                <option value="NONE">None</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fw-semibold">Button URL</label>
+                                            <input type="url" name="cta_url" id="proofreadCtaUrl" class="form-control">
+                                        </div>
+                                    </div>
                                 </div>
-                                <input type="url" name="featured_image_url" id="proofreadImageUrl" class="form-control form-control-sm mb-2" placeholder="Image URL">
-                                <input type="file" name="featured_image_file" class="form-control form-control-sm" accept="image/*">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Google Search / Maps Link</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" id="proofreadSearchUrl" class="form-control bg-light" readonly>
-                                    <a id="proofreadSearchUrlLink" href="#" target="_blank" class="btn btn-outline-primary" title="Open Google Search link">
-                                        <i class="bx bx-link-external"></i>
-                                    </a>
+                                <div class="col-md-5">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Featured Image</label>
+                                        <div class="border rounded p-1 text-center bg-light mb-2">
+                                            <img id="proofreadImagePreview" src="" alt="Post Image" class="img-fluid rounded" style="max-height: 140px; object-fit: cover;">
+                                        </div>
+                                        <input type="url" name="featured_image_url" id="proofreadImageUrl" class="form-control form-control-sm mb-2" placeholder="Image URL">
+                                        <input type="file" name="featured_image_file" class="form-control form-control-sm" accept="image/*">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Google Search / Maps Link</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" id="proofreadSearchUrl" class="form-control bg-light" readonly>
+                                            <a id="proofreadSearchUrlLink" href="#" target="_blank" class="btn btn-outline-primary" title="Open Google Search link">
+                                                <i class="bx bx-link-external"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Current State</label>
+                                        <div id="proofreadStateBadge"></div>
+                                    </div>
+                                    @if(!$isConnected)
+                                        <div class="alert alert-warning py-2 px-2 small mb-0" style="font-size: 11px;">
+                                            <i class="bx bx-info-circle me-1"></i> Google account is currently disconnected. "Publish Live Now" publishes on your website. Connect Google to sync directly to GBP.
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Current State</label>
-                                <div id="proofreadStateBadge"></div>
-                            </div>
-                            @if(!$isConnected)
-                                <div class="alert alert-warning py-2 px-2 small mb-0" style="font-size: 11px;">
-                                    <i class="bx bx-info-circle me-1"></i> Google account is currently disconnected. "Publish Live Now" publishes on your website. Connect Google to sync directly to GBP.
-                                </div>
-                            @endif
                         </div>
                     </div>
                 </div>
@@ -971,11 +1041,13 @@
         }
     }
 
-    // Filter places in modal
-    function filterPlacesList() {
-        var search = (document.getElementById('placeSearchInput').value || '').toLowerCase().trim();
-        var zone = (document.getElementById('placeZoneFilter').value || '').toLowerCase().trim();
-        var items = document.querySelectorAll('.place-item-row');
+    // Shared helper to filter place rows in Bulk or Proofread modal
+    function filterPlaceItems(containerSelector, rowSelector, searchInputId, zoneFilterId) {
+        var searchEl = document.getElementById(searchInputId);
+        var zoneEl = document.getElementById(zoneFilterId);
+        var search = (searchEl ? searchEl.value : '').toLowerCase().trim();
+        var zone = (zoneEl ? zoneEl.value : '').toLowerCase().trim();
+        var items = document.querySelectorAll(containerSelector + ' ' + rowSelector);
 
         items.forEach(function(row) {
             var name = row.getAttribute('data-name') || '';
@@ -985,26 +1057,34 @@
             var matchesSearch = (!search) || name.includes(search) || city.includes(search);
             var matchesZone = (!zone) || rZone.includes(zone);
 
-            if (matchesSearch && matchesZone) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
+            row.style.display = (matchesSearch && matchesZone) ? '' : 'none';
         });
     }
 
-    // Select/Deselect all places
-    function selectAllPlaces(select) {
-        var checkboxes = document.querySelectorAll('.place-item-row:not([style*="display: none"]) .place-checkbox');
+    // Shared helper to select/deselect visible place checkboxes
+    function toggleVisiblePlaceCheckboxes(containerSelector, rowSelector, checkboxSelector, select, onUpdate) {
+        var checkboxes = document.querySelectorAll(containerSelector + ' ' + rowSelector + ':not([style*="display: none"]) ' + checkboxSelector);
         checkboxes.forEach(function(cb) {
             cb.checked = select;
         });
-        updateSelectedPlacesCount();
+        if (typeof onUpdate === 'function') {
+            onUpdate();
+        }
     }
 
-    // Update places count badge
+    // Filter places in Bulk modal
+    function filterPlacesList() {
+        filterPlaceItems('#placesCheckboxContainer', '.place-item-row', 'placeSearchInput', 'placeZoneFilter');
+    }
+
+    // Select/Deselect all places in Bulk modal
+    function selectAllPlaces(select) {
+        toggleVisiblePlaceCheckboxes('#placesCheckboxContainer', '.place-item-row', '.place-checkbox', select, updateSelectedPlacesCount);
+    }
+
+    // Update places count badge in Bulk modal
     function updateSelectedPlacesCount() {
-        var checked = document.querySelectorAll('.place-checkbox:checked').length;
+        var checked = document.querySelectorAll('#placesCheckboxContainer .place-checkbox:checked').length;
         var badge = document.getElementById('selectedPlacesBadge');
         if (badge) {
             badge.textContent = checked + ' selected';
@@ -1014,6 +1094,16 @@
                 badge.className = 'badge bg-primary rounded-pill';
             }
         }
+    }
+
+    // Filter places in Proofread modal
+    function filterProofreadPlacesList() {
+        filterPlaceItems('#proofreadPlacesCheckboxContainer', '.proofread-place-item-row', 'proofreadPlaceSearchInput', 'proofreadPlaceZoneFilter');
+    }
+
+    // Select/Deselect all places in Proofread modal
+    function selectAllProofreadPlaces(select) {
+        toggleVisiblePlaceCheckboxes('#proofreadPlacesCheckboxContainer', '.proofread-place-item-row', '.proofread-place-checkbox', select, updateProofreadPlacesUI);
     }
 
     // Image previews
@@ -1106,6 +1196,228 @@
         form.submit();
     }
 
+    // Match a post's target place descriptor to an existing checkbox in #proofreadPlacesCheckboxContainer
+    function findMatchingProofreadCheckbox(target) {
+        var checkboxes = Array.prototype.slice.call(
+            document.querySelectorAll('#proofreadPlacesCheckboxContainer .proofread-place-checkbox')
+        );
+        var identifier = target.identifier !== undefined && target.identifier !== null ? String(target.identifier).trim() : '';
+        var centerId = target.center_id !== undefined && target.center_id !== null ? String(target.center_id).trim() : '';
+        var placeId = target.place_id !== undefined && target.place_id !== null ? String(target.place_id).trim() : '';
+        var locationId = target.location_id !== undefined && target.location_id !== null ? String(target.location_id).trim() : '';
+        var title = target.centre_title ? String(target.centre_title).trim().toLowerCase() : '';
+
+        var match = checkboxes.find(function(cb) {
+            return identifier && cb.value && String(cb.value).trim() === identifier;
+        });
+        if (match) return match;
+
+        if (centerId) {
+            match = checkboxes.find(function(cb) {
+                return cb.dataset.centerId && String(cb.dataset.centerId).trim() === centerId;
+            });
+            if (match) return match;
+        }
+
+        if (placeId) {
+            match = checkboxes.find(function(cb) {
+                return cb.dataset.placeId && String(cb.dataset.placeId).trim() === placeId;
+            });
+            if (match) return match;
+        }
+
+        if (locationId) {
+            match = checkboxes.find(function(cb) {
+                return cb.dataset.locationId && String(cb.dataset.locationId).trim() === locationId;
+            });
+            if (match) return match;
+        }
+
+        if (title && !centerId && !placeId && !locationId) {
+            match = checkboxes.find(function(cb) {
+                return cb.dataset.placeName && cb.dataset.placeName.trim().toLowerCase() === title;
+            });
+            if (match) return match;
+        }
+
+        return null;
+    }
+
+    // Add a temporary fallback row when a post targets a place not in the static businessPlaces list
+    function appendCustomProofreadPlaceRow(target, index) {
+        var container = document.getElementById('proofreadPlacesCheckboxContainer');
+        if (!container) return null;
+
+        var val = target.identifier || target.center_id || target.place_id || (target.location_id ? ('loc:' + target.location_id) : '');
+        if (!val) return null;
+
+        var displayName = target.centre_title || target.place_id || ('Place #' + val);
+        var inputId = 'proofread_custom_place_check_' + index;
+
+        var row = document.createElement('div');
+        row.className = 'form-check p-2 rounded mb-1 bg-white border proofread-place-item-row proofread-custom-place-row';
+        row.setAttribute('data-name', displayName.toLowerCase());
+        row.setAttribute('data-city', '');
+        row.setAttribute('data-zone', '');
+
+        var input = document.createElement('input');
+        input.className = 'form-check-input proofread-place-checkbox';
+        input.type = 'checkbox';
+        input.name = 'places[]';
+        input.value = String(val);
+        input.id = inputId;
+        input.checked = true;
+        input.dataset.centerId = target.center_id ? String(target.center_id) : '';
+        input.dataset.placeId = target.place_id ? String(target.place_id) : '';
+        input.dataset.locationId = target.location_id ? String(target.location_id) : '';
+        input.dataset.placeName = displayName;
+        input.addEventListener('change', updateProofreadPlacesUI);
+
+        var label = document.createElement('label');
+        label.className = 'form-check-label w-100 cursor-pointer';
+        label.setAttribute('for', inputId);
+
+        var titleDiv = document.createElement('div');
+        titleDiv.className = 'fw-semibold text-dark text-wrap text-break';
+        titleDiv.title = displayName;
+        titleDiv.textContent = displayName;
+
+        var metaDiv = document.createElement('div');
+        metaDiv.className = 'd-flex align-items-center gap-1 mt-1 small text-muted flex-wrap';
+        metaDiv.style.fontSize = '11px';
+
+        var badge = document.createElement('span');
+        badge.className = 'badge bg-label-secondary py-0 px-1';
+        badge.textContent = 'Assigned Place';
+        metaDiv.appendChild(badge);
+
+        label.appendChild(titleDiv);
+        label.appendChild(metaDiv);
+        row.appendChild(input);
+        row.appendChild(label);
+        container.prepend(row);
+
+        return input;
+    }
+
+    // Sync selected chips, counts, center summary, and publish button text inside #proofreadPostModal
+    function updateProofreadPlacesUI() {
+        var checkedBoxes = Array.prototype.slice.call(
+            document.querySelectorAll('#proofreadPlacesCheckboxContainer .proofread-place-checkbox:checked')
+        );
+        var count = checkedBoxes.length;
+
+        var countSpan = document.getElementById('proofreadPlacesCount');
+        var countText = document.getElementById('proofreadPlacesCountText');
+        var modeBadge = document.getElementById('proofreadPlacesModeBadge');
+        var badgesCont = document.getElementById('proofreadPlacesBadgesContainer');
+        var centerInput = document.getElementById('proofreadCenterTitle');
+        var publishBtnText = document.getElementById('proofreadPublishBtnText');
+        var errEl = document.getElementById('proofreadPlacesError');
+        var stateBadgeEl = document.getElementById('proofreadStateBadge');
+        var modalForm = document.getElementById('proofreadPostForm');
+
+        if (countSpan) countSpan.textContent = count;
+        if (countText) countText.textContent = count;
+
+        if (modeBadge) {
+            if (count > 1) {
+                modeBadge.className = 'badge bg-primary';
+                modeBadge.textContent = 'Single Proofread → Multi-Publish';
+            } else if (count === 1) {
+                modeBadge.className = 'badge bg-info';
+                modeBadge.textContent = 'Single Business Place';
+            } else {
+                modeBadge.className = 'badge bg-danger';
+                modeBadge.textContent = 'No Place Selected';
+            }
+        }
+
+        if (errEl && count > 0) {
+            errEl.classList.add('d-none');
+        }
+
+        if (badgesCont) {
+            badgesCont.innerHTML = '';
+            if (count === 0) {
+                var emptyMsg = document.createElement('span');
+                emptyMsg.className = 'text-muted small py-1';
+                emptyMsg.textContent = 'No target business places selected. Check places below to add.';
+                badgesCont.appendChild(emptyMsg);
+            } else {
+                checkedBoxes.forEach(function(cb) {
+                    var placeName = cb.dataset.placeName || cb.value || 'Center';
+
+                    var chip = document.createElement('span');
+                    chip.className = 'badge bg-label-primary text-dark border border-primary border-opacity-25 d-inline-flex align-items-center gap-1 px-2 py-1 text-wrap text-break text-start';
+
+                    var icon = document.createElement('i');
+                    icon.className = 'bx bx-map-pin text-danger flex-shrink-0';
+                    chip.appendChild(icon);
+
+                    var textSpan = document.createElement('span');
+                    textSpan.textContent = placeName;
+                    chip.appendChild(textSpan);
+
+                    var removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'btn-close ms-1 flex-shrink-0';
+                    removeBtn.style.fontSize = '8px';
+                    removeBtn.setAttribute('aria-label', 'Remove ' + placeName);
+                    removeBtn.title = 'Remove ' + placeName;
+                    removeBtn.addEventListener('click', function() {
+                        cb.checked = false;
+                        updateProofreadPlacesUI();
+                    });
+                    chip.appendChild(removeBtn);
+
+                    badgesCont.appendChild(chip);
+                });
+            }
+        }
+
+        if (centerInput) {
+            if (count === 0) {
+                centerInput.value = 'No business place selected';
+            } else if (count === 1) {
+                centerInput.value = checkedBoxes[0].dataset.placeName || checkedBoxes[0].value;
+            } else {
+                var firstName = checkedBoxes[0].dataset.placeName || checkedBoxes[0].value;
+                centerInput.value = count + ' Business Places (' + firstName + ' + ' + (count - 1) + ' more)';
+            }
+        }
+
+        if (publishBtnText) {
+            publishBtnText.textContent = count > 1
+                ? ('Publish Live to All ' + count + ' Profiles')
+                : 'Publish Live Now';
+        }
+
+        if (stateBadgeEl && modalForm && modalForm.dataset.isDraft === '1') {
+            stateBadgeEl.innerHTML = count > 1
+                ? '<span class="badge bg-warning text-dark"><i class="bx bx-layer me-1"></i> Group Draft (' + count + ' Places)</span>'
+                : '<span class="badge bg-warning text-dark"><i class="bx bx-edit-alt me-1"></i> Draft (Proofreading Required)</span>';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var proofreadForm = document.getElementById('proofreadPostForm');
+        if (proofreadForm) {
+            proofreadForm.addEventListener('submit', function(e) {
+                var checkedCount = document.querySelectorAll('#proofreadPlacesCheckboxContainer .proofread-place-checkbox:checked').length;
+                var errEl = document.getElementById('proofreadPlacesError');
+                if (checkedCount === 0) {
+                    e.preventDefault();
+                    if (errEl) errEl.classList.remove('d-none');
+                    var searchInput = document.getElementById('proofreadPlaceSearchInput');
+                    if (searchInput) searchInput.focus();
+                } else if (errEl) {
+                    errEl.classList.add('d-none');
+                }
+            });
+        }
+    });
+
     // Proofread / Edit Modal
     function openProofreadModal(post) {
         if (!post) return;
@@ -1114,42 +1426,59 @@
         var updateUrlTemplate = '{{ route("admin-update-post", ["id" => "__POST_ID__"]) }}';
         form.action = updateUrlTemplate.replace('__POST_ID__', post.id);
 
-        document.getElementById('proofreadCenterTitle').value = (post.center && post.center.name) ? post.center.name : (post.centre_title || 'Global Head Office');
+        var isDraft = (String(post.state || '').toUpperCase() === 'DRAFT' || post.status == 0);
+        form.dataset.isDraft = isDraft ? '1' : '0';
+
         document.getElementById('proofreadTopicType').value = (post.topic_type || 'STANDARD').toUpperCase();
         document.getElementById('proofreadSummary').value = post.summary || '';
 
-        // Check if post is a grouped draft targeting multiple places
-        var isGroup = (post.is_group && (post.places_count > 1 || (post.places_details && post.places_details.length > 1)));
-        var groupSec = document.getElementById('proofreadGroupPlacesSection');
-        var countSpan = document.getElementById('proofreadPlacesCount');
-        var countText = document.getElementById('proofreadPlacesCountText');
-        var badgesCont = document.getElementById('proofreadPlacesBadgesContainer');
-        var publishBtnText = document.getElementById('proofreadPublishBtnText');
+        // Reset place filters, custom rows, and checkboxes
+        var searchInput = document.getElementById('proofreadPlaceSearchInput');
+        var zoneSelect = document.getElementById('proofreadPlaceZoneFilter');
+        if (searchInput) searchInput.value = '';
+        if (zoneSelect) zoneSelect.value = '';
 
-        if (isGroup) {
-            var pCount = post.places_count || (post.places_details ? post.places_details.length : 1);
-            if (groupSec) groupSec.classList.remove('d-none');
-            if (countSpan) countSpan.textContent = pCount;
-            if (countText) countText.textContent = pCount;
-            if (publishBtnText) publishBtnText.textContent = 'Publish Live to All ' + pCount + ' Profiles';
+        document.querySelectorAll('#proofreadPlacesCheckboxContainer .proofread-custom-place-row').forEach(function(row) {
+            row.remove();
+        });
+        document.querySelectorAll('#proofreadPlacesCheckboxContainer .proofread-place-checkbox').forEach(function(cb) {
+            cb.checked = false;
+        });
+        filterProofreadPlacesList();
 
-            if (badgesCont) {
-                badgesCont.innerHTML = '';
-                var places = post.places_details || [];
-                if (places.length === 0 && post.target_places) {
-                    places = post.target_places.map(function(t) { return { centre_title: 'Place: ' + t }; });
-                }
-                places.forEach(function(p) {
-                    var badge = document.createElement('span');
-                    badge.className = 'badge bg-light text-dark border px-2 py-1';
-                    badge.innerHTML = '<i class="bx bx-map-pin text-danger me-1"></i>' + (p.centre_title || 'Center');
-                    badgesCont.appendChild(badge);
-                });
-            }
-        } else {
-            if (groupSec) groupSec.classList.add('d-none');
-            if (publishBtnText) publishBtnText.textContent = 'Publish Live Now';
+        // Build target place descriptors from group details or single post fields
+        var targets = [];
+        if (Array.isArray(post.places_details) && post.places_details.length > 0) {
+            targets = post.places_details;
+        } else if (Array.isArray(post.target_places) && post.target_places.length > 0) {
+            targets = post.target_places.map(function(tp) {
+                var valStr = String(tp);
+                var isNum = /^\d+$/.test(valStr);
+                return {
+                    identifier: valStr,
+                    center_id: isNum ? valStr : null,
+                    place_id: isNum ? null : valStr,
+                    centre_title: null
+                };
+            });
+        } else if (post.center_id || post.place_id || post.location_id || (post.center && (post.center.id || post.center.place_id))) {
+            targets = [{
+                identifier: post.center_id || (post.center ? post.center.id : null) || post.place_id || (post.center ? post.center.place_id : null),
+                center_id: post.center_id || (post.center ? post.center.id : null),
+                place_id: post.place_id || (post.center ? post.center.place_id : null),
+                location_id: post.location_id || null,
+                centre_title: (post.center && post.center.name) ? post.center.name : (post.centre_title || 'Center')
+            }];
         }
+
+        targets.forEach(function(target, idx) {
+            var cb = findMatchingProofreadCheckbox(target);
+            if (cb) {
+                cb.checked = true;
+            } else {
+                appendCustomProofreadPlaceRow(target, idx);
+            }
+        });
 
         var ctaType = post.cta_action_type || 'LEARN_MORE';
         document.getElementById('proofreadCtaType').value = ctaType;
@@ -1169,11 +1498,15 @@
             imgPreview.style.display = 'none';
         }
 
-        var isDraft = (post.state === 'DRAFT' || post.status == 0);
-        var badgeHtml = isDraft 
-            ? (isGroup ? '<span class="badge bg-warning text-dark"><i class="bx bx-layer me-1"></i> Group Draft (' + (post.places_count || '') + ' Places)</span>' : '<span class="badge bg-warning text-dark"><i class="bx bx-edit-alt me-1"></i> Draft (Proofreading Required)</span>')
-            : '<span class="badge bg-success"><i class="bx bx-check-circle me-1"></i> Live / Published</span>';
-        document.getElementById('proofreadStateBadge').innerHTML = badgeHtml;
+        var stateBadgeEl = document.getElementById('proofreadStateBadge');
+        if (!isDraft && stateBadgeEl) {
+            stateBadgeEl.innerHTML = '<span class="badge bg-success"><i class="bx bx-check-circle me-1"></i> Live / Published</span>';
+        }
+
+        updateProofreadPlacesUI();
+        if (targets.length === 0) {
+            document.getElementById('proofreadCenterTitle').value = (post.center && post.center.name) ? post.center.name : (post.centre_title || 'Global Head Office');
+        }
 
         var searchUrl = post.search_url || '';
         var searchUrlInput = document.getElementById('proofreadSearchUrl');
@@ -1181,7 +1514,10 @@
         if (searchUrlInput) searchUrlInput.value = searchUrl;
         if (searchUrlLink) searchUrlLink.href = searchUrl || '#';
 
-        var modal = new bootstrap.Modal(document.getElementById('proofreadPostModal'));
+        var modalEl = document.getElementById('proofreadPostModal');
+        var modal = (bootstrap.Modal && typeof bootstrap.Modal.getOrCreateInstance === 'function')
+            ? bootstrap.Modal.getOrCreateInstance(modalEl)
+            : new bootstrap.Modal(modalEl);
         modal.show();
     }
 </script>
