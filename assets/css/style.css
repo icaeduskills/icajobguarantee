@@ -38282,3 +38282,410 @@ ul.module-tab li:after {
         height: 220px;
     }
 }
+
+
+/* ==========================================
+           SECTION 1: LIGHT BACKGROUND
+        ========================================== */
+        .ica-dombivli-training {
+            padding: 75px 0;
+            background: #f4f5fc;
+        }
+
+        .ica-dombivli-training-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .ica-dombivli-training-heading {
+            max-width: 850px;
+            margin-bottom: 35px;
+        }
+
+        .ica-dombivli-training .ica-section-label {
+            display: inline-block;
+            color: #3e4095;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+        }
+
+        .ica-dombivli-training-heading h2 {
+            color: #20234a;
+            font-size: 32px;
+            line-height: 1.3;
+            font-weight: 700;
+            margin: 0 0 14px;
+        }
+
+        .ica-dombivli-training-heading p {
+            color: #62677a;
+            font-size: 16px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .ica-training-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 18px;
+            height: 100%;
+            padding: 25px 22px;
+            background: #ffffff;
+            border: 1px solid #e7e8f2;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .ica-training-item:hover {
+            border-color: #3e4095;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(39, 45, 110, 0.08);
+        }
+
+        .ica-training-icon {
+            flex: 0 0 52px;
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eeeffb;
+            border-radius: 10px;
+            color: #3e4095;
+            font-size: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .ica-training-item:hover .ica-training-icon {
+            background: #3e4095;
+            color: #ffffff;
+        }
+
+        .ica-training-content h3 {
+            color: #252849;
+            font-size: 17px;
+            font-weight: 700;
+            margin: 2px 0 8px;
+        }
+
+        .ica-training-content p {
+            color: #6b7080;
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        /* ==========================================
+           SECTION 2: DARK BACKGROUND
+        ========================================== */
+        .ica-dombivli-jobs {
+            padding: 75px 0;
+            background: #111936;
+            color: #ffffff;
+        }
+
+        .ica-jobs-heading {
+            max-width: 800px;
+            margin-bottom: 35px;
+        }
+
+        .ica-jobs-heading .ica-section-label {
+            display: inline-block;
+            color: #a9aaff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+        }
+
+        .ica-jobs-heading h2 {
+            color: #ffffff;
+            font-size: 32px;
+            line-height: 1.3;
+            font-weight: 700;
+            margin: 0 0 14px;
+        }
+
+        .ica-jobs-heading p {
+            color: #b7bdd0;
+            font-size: 15px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        /* Job statistics */
+        .ica-job-stats {
+            margin-bottom: 35px;
+        }
+
+        .ica-job-stat {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            height: 100%;
+            padding: 22px 20px;
+            background: #1b2545;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .ica-job-stat:hover {
+            background: #242f55;
+            border-color: #7779db;
+            transform: translateY(-3px);
+        }
+
+        .ica-job-stat-icon {
+            flex: 0 0 48px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(129, 132, 255, 0.13);
+            border-radius: 10px;
+            color: #a5a7ff;
+            font-size: 24px;
+        }
+
+        .ica-job-stat h3 {
+            font-size: 27px;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0 0 3px;
+        }
+
+        .ica-job-stat p {
+            font-size: 13px;
+            font-weight: 600;
+            color: #e4e6f0;
+            margin: 0 0 4px;
+        }
+
+        .ica-job-stat span {
+            color: #9da6c1;
+            font-size: 12px;
+        }
+
+        /* Job table */
+        .ica-job-table-wrap {
+            background: #1b2545;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .ica-job-table-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 25px 25px 20px;
+        }
+
+        .ica-job-table-label {
+            display: block;
+            color: #a5a7ff;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.3px;
+            margin-bottom: 7px;
+        }
+
+        .ica-job-table-heading h3 {
+            color: #ffffff;
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .ica-job-table-count {
+            color: #c0c5d9;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .ica-job-table-count i {
+            color: #a5a7ff;
+            margin-right: 4px;
+            font-size: 16px;
+        }
+
+        .ica-job-table {
+            width: 100%;
+            min-width: 700px;
+            margin: 0;
+            border-collapse: collapse;
+        }
+
+        .ica-job-table thead th {
+            background: #29345a;
+            color: #c9ccef;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 15px 20px;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .ica-job-table tbody td {
+            background: transparent;
+            color: #d9deec;
+            font-size: 13px;
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            vertical-align: middle;
+        }
+
+        .ica-job-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ica-job-table tbody tr {
+            transition: background 0.25s ease;
+        }
+
+        .ica-job-table tbody tr:hover td {
+            background: #253052;
+        }
+
+        .ica-job-table tbody td:first-child {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .ica-exp-tag {
+            display: inline-block;
+            padding: 5px 10px;
+            background: rgba(115, 207, 169, 0.12);
+            color: #83d8b2;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Source note */
+        .ica-jobs-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            color: #9fa8c1;
+            font-size: 12px;
+            line-height: 1.7;
+            margin: 18px 0 0;
+        }
+
+        .ica-jobs-note i {
+            color: #a5a7ff;
+            font-size: 17px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* Tablet */
+        @media (max-width: 991px) {
+            .ica-dombivli-training,
+            .ica-dombivli-jobs {
+                padding: 55px 0;
+            }
+
+            .ica-dombivli-training-heading h2,
+            .ica-jobs-heading h2 {
+                font-size: 28px;
+            }
+
+            .ica-training-item {
+                padding: 20px 18px;
+            }
+        }
+
+        /* Mobile */
+        @media (max-width: 767px) {
+            .ica-dombivli-training,
+            .ica-dombivli-jobs {
+                padding: 45px 0;
+            }
+
+            .ica-dombivli-training-heading,
+            .ica-jobs-heading {
+                margin-bottom: 25px;
+            }
+
+            .ica-dombivli-training-heading h2,
+            .ica-jobs-heading h2 {
+                font-size: 25px;
+            }
+
+            .ica-dombivli-training-heading p,
+            .ica-jobs-heading p {
+                font-size: 14px;
+            }
+
+            .ica-training-item {
+                gap: 14px;
+                padding: 18px 15px;
+            }
+
+            .ica-training-icon {
+                flex-basis: 45px;
+                width: 45px;
+                height: 45px;
+                font-size: 22px;
+            }
+
+            .ica-training-content h3 {
+                font-size: 16px;
+            }
+
+            .ica-job-stat {
+                padding: 18px;
+            }
+
+            .ica-job-table-heading {
+                align-items: flex-start;
+                padding: 20px 16px;
+            }
+
+            .ica-job-table-heading h3 {
+                font-size: 18px;
+            }
+        }
+
+        /* Small mobile */
+        @media (max-width: 480px) {
+            .ica-dombivli-training-heading h2,
+            .ica-jobs-heading h2 {
+                font-size: 22px;
+            }
+
+            .ica-job-table-heading {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .ica-job-table thead th,
+            .ica-job-table tbody td {
+                padding: 12px 14px;
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
