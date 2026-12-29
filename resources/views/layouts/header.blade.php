@@ -327,7 +327,10 @@
 									<li data-id="category-{{ $value->slug }}" >
 										<a target="_blank" href="{{url('/category')}}/{{$value->slug}}">{{$value->name}}</a>
 									</li>
-									@endforeach									
+									@endforeach	
+									<li>
+										<a target="_blank" href="https://www.icajobguarantee.com/location">Find by Location</a>
+									</li>								
 								</ul>
 								<div class="submenu-courses">
 									@foreach($courseTypes as $key => $value)
