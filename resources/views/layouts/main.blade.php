@@ -116,17 +116,18 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.0/jquery.validate.min.js"></script>
     <script type="text/javascript" src="https://www.googleadservices.com/pagead/conversion_async.js" charset="utf-8"></script>
-    <script src="{{ url('assets/js/popper.min.js') }}"></script>
-    <script src="{{ url('assets/js/owl.carousel.min.js') }}"></script>
-    <script src="{{ url('assets/js/jarallax.js') }}"></script>
-    <script src="{{ url('assets/js/jquery.magnific-popup.min.js') }}"></script>
-    <script src="{{ url('assets/js/lightbox.js') }}"></script>
-    <script src="{{ url('assets/js/jquery.meanmenu.js') }}"></script>
-    <script src="{{ url('assets/js/scrollreveal.min.js') }}"></script>
-    <script src="{{ url('assets/js/jquery.counterup.min.js') }}"></script>
-    <script src="{{ url('assets/js/waypoints.min.js') }}"></script>
-    <script src="{{ url('assets/js/jquery-ui.js') }}"></script>
-    <script src="{{ url('assets/js/script.js') }}"></script>
+    <script src="{{ url('/assets/js/popper.min.js') }}"></script>
+    <script src="{{ url('/assets/js/owl.carousel.min.js') }}"></script>
+    <script src="{{ url('/assets/js/jarallax.js') }}"></script>
+    <script src="{{ url('/assets/js/jquery.magnific-popup.min.js') }}"></script>
+    <script src="{{ url('/assets/js/lightbox.js') }}"></script>
+    <script src="{{ url('/assets/js/jquery.meanmenu.js') }}"></script>
+    <script src="{{ url('/assets/js/scrollreveal.min.js') }}"></script>
+    <script src="{{ url('/assets/js/jquery.counterup.min.js') }}"></script>
+    <script src="{{ url('/assets/js/waypoints.min.js') }}"></script>
+    <script src="{{ url('/assets/js/jquery-ui.js') }}"></script>
+    <script src="{{ url('/assets/js/ga4-client.js') }}"></script>
+    <script src="{{ url('/assets/js/script.js') }}"></script>
     @yield('script')
 
 </body>

@@ -821,8 +821,8 @@
 
 
 
-
-<section class="ica-dombivli-training">
+	@if($contentMain->career_heading)
+	<section class="ica-dombivli-training">
         <div class="container">
             <div class="ica-dombivli-training-inner">
 
@@ -899,7 +899,7 @@
 
         </div>
     </section>
-
+	@endif
 
 
 

@@ -40,6 +40,7 @@
 <input type="hidden" name="store_area" value="{{ isset($contentMain->store_area) ? $contentMain->store_area : '1' }}">
 <input type="hidden" name="ref_code" value="{{ (isset($_GET['ref'])) ? $_GET['ref'] : '' }}">
 <input type="hidden" name="gclid" value="{{ (isset($_GET['gclid'])) ? $_GET['gclid'] : '' }}">
+<input type="hidden" name="client_id" value="{{ (isset($_GET['client_id'])) ? $_GET['client_id'] : '' }}">
 <input type="hidden" name="fbclid" value="{{ (isset($_GET['fbclid'])) ? $_GET['fbclid'] : '' }}">
 <input type="hidden" name="whatsapp_campaign_name"
     value="{{ isset($contentMain->whatsapp_campaign_name) ? $contentMain->whatsapp_campaign_name : null }}">
