@@ -819,6 +819,95 @@
 	</section>
 
 
+
+
+
+<section class="ica-dombivli-training">
+        <div class="container">
+            <div class="ica-dombivli-training-inner">
+
+                <div class="ica-dombivli-training-heading">
+                    <span class="ica-section-label">BUILD YOUR CAREER</span>
+
+                    <h2>
+                        {{ $contentMain->career_heading }}
+                    </h2>
+
+                    <p>
+                       {{ $contentMain->career_subheading }}
+                    </p>
+                </div>
+
+               {!! $contentMain->career_description !!}
+
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ==========================================
+         SECTION 2: COMPANIES & JOB PROFILES
+    =========================================== -->
+
+    <section class="ica-dombivli-jobs">
+        <div class="container">
+
+            <div class="ica-jobs-heading">
+                <span class="ica-section-label">LOCAL CAREER OPPORTUNITIES</span>
+
+                <h2>{{ $contentMain->career_opportunities_heading }}</h2>
+
+                <p>{{ $contentMain->career_opportunities_subheading }}</p>
+            </div>
+
+
+            <!-- Job Statistics -->
+
+            <div class="ica-job-stats">
+                {!! $contentMain->career_opportunities_description !!}
+            </div>
+
+
+            <!-- Job Listings Table -->
+
+            <div class="ica-job-table-wrap">
+
+                <div class="ica-job-table-heading">
+                    <div>
+                        <span class="ica-job-table-label">EXPLORE OPPORTUNITIES</span>
+                        <h3>Accounting Job Profiles</h3>
+                    </div>
+
+                    <div class="ica-job-table-count">
+                        4 Local Areas
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    {!! $contentMain->career_opportunities_description_low !!}
+                </div>
+            </div>
+
+
+            <!-- Source Note -->
+
+            <p class="ica-jobs-note">
+                Source: Public listings on Naukri, LinkedIn, Indeed, Glassdoor, Apna and Job Hai.
+                Openings change daily and may already be filled. Company names are shown for
+                information only and do not indicate a tie-up with ICA Edu Skills.
+            </p>
+
+        </div>
+    </section>
+
+
+
+
+
+
+
+
+
 	<!-- Google Reviews Section with Owl Carousel for this Specific Center -->
 	@php 
 		$googleReviews = getGoogleReviews($contentMain->uuid, null, 6);
