@@ -8,11 +8,22 @@ use App\Models\Post;
 use App\Models\Center;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 
 class GmbPostController extends ReviewController
 {
+    /**
+     * Automatically route bulk publishes above this place count to the scheduled task pipeline.
+     */
+    public const SCHEDULE_PLACE_THRESHOLD = 5;
+
+    /**
+     * Default number of places processed per scheduled batch run.
+     */
+    public const SCHEDULE_BATCH_SIZE = 10;
+
     /**
      * Admin GMB Posts Dashboard & Listing
      */
@@ -29,6 +40,7 @@ class GmbPostController extends ReviewController
             'total_posts'     => 0,
             'active_posts'    => 0,
             'draft_posts'     => 0,
+            'scheduled_posts' => 0,
             'total_offers'    => 0,
             'total_events'    => 0,
             'total_standard'  => 0,
@@ -40,25 +52,34 @@ class GmbPostController extends ReviewController
         $posts = null;
 
         try {
-            $stats['total_posts']    = Post::count();
-            $stats['active_posts']   = Post::where('status', 1)->where('state', '!=', 'DRAFT')->count();
-            $stats['draft_posts']    = Post::where(function ($q) {
-                $q->where('state', 'DRAFT')->orWhere('status', 0);
+            $stats['total_posts']     = Post::count();
+            $stats['active_posts']    = Post::where('status', 1)->whereNotIn('state', ['DRAFT', 'SCHEDULED'])->count();
+            $stats['draft_posts']     = Post::where(function ($q) {
+                $q->where('state', 'DRAFT')
+                  ->orWhere(function ($sq) {
+                      $sq->where('status', 0)->where('state', '!=', 'SCHEDULED');
+                  });
             })->count();
-            $stats['total_offers']   = Post::where('topic_type', 'OFFER')->count();
-            $stats['total_events']   = Post::where('topic_type', 'EVENT')->count();
-            $stats['total_standard'] = Post::where('topic_type', 'STANDARD')->count();
+            $stats['scheduled_posts'] = Post::where('state', 'SCHEDULED')->count();
+            $stats['total_offers']    = Post::where('topic_type', 'OFFER')->count();
+            $stats['total_events']    = Post::where('topic_type', 'EVENT')->count();
+            $stats['total_standard']  = Post::where('topic_type', 'STANDARD')->count();
 
             $query = Post::with('center');
 
-            // Quick Filter Tabs (drafts, published, offers, events)
+            // Quick Filter Tabs (drafts, scheduled, published, offers, events)
             $tab = $request->input('tab');
             if ($tab === 'drafts') {
                 $query->where(function ($q) {
-                    $q->where('state', 'DRAFT')->orWhere('status', 0);
+                    $q->where('state', 'DRAFT')
+                      ->orWhere(function ($sq) {
+                          $sq->where('status', 0)->where('state', '!=', 'SCHEDULED');
+                      });
                 });
+            } elseif ($tab === 'scheduled') {
+                $query->where('state', 'SCHEDULED');
             } elseif ($tab === 'published') {
-                $query->where('status', 1)->where('state', '!=', 'DRAFT');
+                $query->where('status', 1)->whereNotIn('state', ['DRAFT', 'SCHEDULED']);
             } elseif ($tab === 'offers') {
                 $query->where('topic_type', 'OFFER');
             } elseif ($tab === 'events') {
@@ -80,12 +101,20 @@ class GmbPostController extends ReviewController
 
             // Filter by Status / State
             if ($request->filled('status')) {
-                if ($request->status === 'draft') {
+                if ($request->status === 'scheduled') {
+                    $query->where('state', 'SCHEDULED');
+                } elseif ($request->status === 'draft') {
                     $query->where(function ($q) {
-                        $q->where('state', 'DRAFT')->orWhere('status', 0);
+                        $q->where('state', 'DRAFT')
+                          ->orWhere(function ($sq) {
+                              $sq->where('status', 0)->where('state', '!=', 'SCHEDULED');
+                          });
                     });
                 } else {
                     $query->where('status', (int)$request->status);
+                    if ((int)$request->status === 1) {
+                        $query->whereNotIn('state', ['DRAFT', 'SCHEDULED']);
+                    }
                 }
             }
 
@@ -373,7 +402,10 @@ class GmbPostController extends ReviewController
 
             if ($publishAllDrafts) {
                 $query->where(function ($q) {
-                    $q->where('state', 'DRAFT')->orWhere('status', 0);
+                    $q->where('state', 'DRAFT')
+                      ->orWhere(function ($sq) {
+                          $sq->where('status', 0)->where('state', '!=', 'SCHEDULED');
+                      });
                 });
             } elseif (!empty($selectedIds)) {
                 $query->whereIn('id', $selectedIds);
@@ -389,19 +421,44 @@ class GmbPostController extends ReviewController
             $accessToken = $this->getAccessToken();
             $isConnected = !empty($accessToken);
 
+            $singlePostsCount = $postsToPublish->filter(fn ($p) => !($p->is_group && $p->places_count > 1))->count();
+            $scheduleSingles = $this->shouldScheduleBatch($singlePostsCount, $request);
+
             $publishedGbpCount = 0;
             $localCount        = 0;
+            $scheduledPosts    = 0;
+            $scheduledPlaces   = 0;
             $gbpErrors         = [];
 
             foreach ($postsToPublish as $post) {
-                // If this is a grouped draft post, publish to all selected business places directly
+                if (strtoupper((string) $post->state) === 'SCHEDULED') {
+                    $scheduledPosts++;
+                    $scheduledPlaces += max(1, (int) ($post->raw['scheduled_total'] ?? $post->places_count));
+                    continue;
+                }
+
+                // If this is a grouped draft post, schedule large batches or publish small ones directly
                 if ($post->is_group && $post->places_count > 1) {
+                    if ($this->shouldScheduleBatch((int) $post->places_count, $request)) {
+                        $scheduled = $this->schedulePostForPublishing($post);
+                        $scheduledPosts++;
+                        $scheduledPlaces += (int) ($scheduled->raw['scheduled_total'] ?? $post->places_count);
+                        continue;
+                    }
+
                     $groupRes = $this->publishGroupedPostToGoogle($post, $accessToken);
                     $localCount += $groupRes['total'];
                     $publishedGbpCount += $groupRes['google_count'];
                     if (!empty($groupRes['google_errors'])) {
                         $gbpErrors = array_merge($gbpErrors, $groupRes['google_errors']);
                     }
+                    continue;
+                }
+
+                if ($scheduleSingles) {
+                    $this->schedulePostForPublishing($post);
+                    $scheduledPosts++;
+                    $scheduledPlaces++;
                     continue;
                 }
 
@@ -428,7 +485,15 @@ class GmbPostController extends ReviewController
                 $localCount++;
             }
 
+            if ($scheduledPosts > 0 && $localCount === 0) {
+                $msg = "Scheduled {$scheduledPosts} post batch(es) ({$scheduledPlaces} total business places) for background publishing via Laravel's scheduled task so the request will not time out.";
+                return redirect()->route('admin-gmb-posts', ['tab' => 'scheduled'])->with('message', $msg);
+            }
+
             $msg = "Successfully published {$localCount} post(s) live.";
+            if ($scheduledPosts > 0) {
+                $msg .= " Additionally scheduled {$scheduledPosts} large batch(es) ({$scheduledPlaces} places) for background publishing.";
+            }
             if ($isConnected) {
                 if ($publishedGbpCount > 0) {
                     $msg .= " ({$publishedGbpCount} posted directly to Google Business Profile!).";
@@ -440,7 +505,7 @@ class GmbPostController extends ReviewController
                 $msg .= " (Note: Google Account is disconnected, so posts were published on the web portal with Google Maps links. Please connect your Google account in the top bar to push posts directly to Google Business Profile).";
             }
 
-            return redirect()->route('admin-gmb-posts')->with('message', $msg);
+            return redirect()->route('admin-gmb-posts', $scheduledPosts > 0 ? ['tab' => 'scheduled'] : [])->with('message', $msg);
         } catch (\Exception $e) {
             return redirect()->back()->withErrors(['error' => 'Error publishing posts: ' . $e->getMessage()]);
         }
@@ -692,16 +757,29 @@ class GmbPostController extends ReviewController
     }
 
     /**
-     * Publish a grouped draft post directly to all of its targeted Google Business Profiles
+     * Determine whether publishing should be queued into the scheduled background task.
      */
-    public function publishGroupedPostToGoogle(Post $post, $accessToken = null)
+    protected function shouldScheduleBatch(int $placesCount, ?Request $request = null): bool
     {
-        $accessToken = $accessToken ?: $this->getAccessToken();
+        if ($placesCount > self::SCHEDULE_PLACE_THRESHOLD) {
+            return true;
+        }
 
+        if ($request && ($request->boolean('schedule') || $request->boolean('schedule_publish'))) {
+            return $placesCount >= 1;
+        }
+
+        return false;
+    }
+
+    /**
+     * Extract normalized target place details from an existing Post record.
+     */
+    protected function extractPlacesDetailsFromPost(Post $post): array
+    {
         $raw = is_array($post->raw) ? $post->raw : json_decode($post->raw ?? '[]', true);
         $placesDetails = $raw['places_details'] ?? [];
 
-        // If places_details is missing, attempt to reconstruct from target_places or center/place_id
         if (empty($placesDetails)) {
             $targetPlaces = $raw['target_places'] ?? [];
             if (empty($targetPlaces)) {
@@ -724,6 +802,106 @@ class GmbPostController extends ReviewController
             ];
         }
 
+        return array_values($placesDetails);
+    }
+
+    /**
+     * Queue a Post (single or multi-place group) for background publishing via Laravel Scheduler.
+     */
+    public function schedulePostForPublishing(Post $post, ?array $placesDetails = null): Post
+    {
+        $raw = is_array($post->raw) ? $post->raw : (json_decode($post->raw ?? '[]', true) ?: []);
+        $placesDetails = $placesDetails !== null ? array_values($placesDetails) : $this->extractPlacesDetailsFromPost($post);
+        $identifiers = array_values(array_map(
+            fn ($p) => (string) ($p['identifier'] ?? $p['center_id'] ?? $p['place_id'] ?? ''),
+            $placesDetails
+        ));
+        $total = count($placesDetails);
+        $firstPlace = $placesDetails[0] ?? [];
+
+        $payload = $this->buildPlacesRawPayload($placesDetails, $identifiers, $raw, false);
+        $payload['schedule_status'] = 'pending';
+        $payload['scheduled_at'] = Carbon::now()->toDateTimeString();
+        $payload['scheduled_total'] = $total;
+        $payload['scheduled_processed'] = 0;
+        $payload['scheduled_google_count'] = 0;
+        $payload['scheduled_failed_count'] = 0;
+        $payload['batch_token'] = (string) Str::uuid();
+        $payload['pending_places'] = $total > 1 ? $placesDetails : [];
+        $payload['completed_places'] = [];
+        $payload['failed_places'] = [];
+        $payload['last_run_at'] = null;
+        $payload['last_error'] = null;
+
+        $post->state = 'SCHEDULED';
+        $post->status = 0;
+        $post->update_time = Carbon::now();
+        if (!empty($firstPlace)) {
+            $post->center_id = $firstPlace['center_id'] ?? $post->center_id;
+            $post->place_id = $firstPlace['place_id'] ?? $post->place_id;
+            $post->account_id = $firstPlace['account_id'] ?? $post->account_id;
+            $post->location_id = $firstPlace['location_id'] ?? $post->location_id;
+            $post->centre_title = $total > 1
+                ? "{$total} Business Places (" . ($firstPlace['centre_title'] ?? 'ICA Edu Skills') . " + " . ($total - 1) . " more)"
+                : ($firstPlace['centre_title'] ?? $post->centre_title);
+        }
+        $post->raw = $payload;
+        $post->save();
+
+        return $post;
+    }
+
+    /**
+     * Create a dedicated scheduled batch post for newly added places on an existing live post.
+     */
+    protected function scheduleAdditionalPlacesBatch(Post $templatePost, array $placesDetails): Post
+    {
+        $firstPlace = $placesDetails[0] ?? [];
+        $total = count($placesDetails);
+        $uniquePostId = 'scheduled_group_' . time() . '_' . Str::lower(Str::random(8));
+
+        $batchPost = Post::create([
+            'post_id'         => $uniquePostId,
+            'google_post_id'  => $uniquePostId,
+            'topic_type'      => $templatePost->topic_type,
+            'state'           => 'SCHEDULED',
+            'status'          => 0,
+            'summary'         => $templatePost->summary,
+            'centre_title'    => $total > 1
+                ? "{$total} Business Places (" . ($firstPlace['centre_title'] ?? 'ICA Edu Skills') . " + " . ($total - 1) . " more)"
+                : ($firstPlace['centre_title'] ?? 'ICA Edu Skills'),
+            'center_id'       => $firstPlace['center_id'] ?? null,
+            'place_id'        => $firstPlace['place_id'] ?? null,
+            'account_id'      => $firstPlace['account_id'] ?? null,
+            'location_id'     => $firstPlace['location_id'] ?? null,
+            'search_url'      => $this->generateGoogleSearchUrl((object)[
+                'place_id'     => $firstPlace['place_id'] ?? null,
+                'centre_title' => $firstPlace['centre_title'] ?? 'ICA Edu Skills',
+                'center_id'    => $firstPlace['center_id'] ?? null,
+            ]),
+            'featured_image'  => $templatePost->featured_image,
+            'media'           => $templatePost->media,
+            'call_to_action'  => $templatePost->call_to_action,
+            'cta_action_type' => $templatePost->cta_action_type,
+            'cta_url'         => $templatePost->cta_url,
+            'offer'           => $templatePost->offer,
+            'event'           => $templatePost->event,
+            'source'          => 'admin_draft',
+            'create_time'     => Carbon::now(),
+            'update_time'     => Carbon::now(),
+        ]);
+
+        return $this->schedulePostForPublishing($batchPost, $placesDetails);
+    }
+
+    /**
+     * Publish a grouped draft post directly to all of its targeted Google Business Profiles
+     */
+    public function publishGroupedPostToGoogle(Post $post, $accessToken = null)
+    {
+        $accessToken = $accessToken ?: $this->getAccessToken();
+        $placesDetails = $this->extractPlacesDetailsFromPost($post);
+
         $res = $this->publishPlacesListToGoogle($post, $placesDetails, $accessToken);
 
         // Delete the master draft group post now that live records have been created and published
@@ -735,74 +913,96 @@ class GmbPostController extends ReviewController
     }
 
     /**
+     * Create and publish a single child Post record from a template Post and place detail.
+     */
+    protected function publishSinglePlaceFromTemplate(Post $templatePost, array $pDetail, ?string $accessToken = null, ?string $batchToken = null): array
+    {
+        $isConnected = !empty($accessToken);
+        $uniquePostId = 'live_' . time() . '_' . Str::lower(Str::random(8));
+        $plId   = $pDetail['place_id'] ?? null;
+        $cTitle = $pDetail['centre_title'] ?? 'ICA Edu Skills';
+        $cId    = $pDetail['center_id'] ?? null;
+        $aId    = $pDetail['account_id'] ?? null;
+        $lId    = $pDetail['location_id'] ?? null;
+
+        $initialSearchUrl = $this->generateGoogleSearchUrl((object)[
+            'place_id'     => $plId,
+            'centre_title' => $cTitle,
+            'center_id'    => $cId,
+        ]);
+
+        $newPost = Post::create([
+            'post_id'         => $uniquePostId,
+            'google_post_id'  => $uniquePostId,
+            'topic_type'      => $templatePost->topic_type,
+            'state'           => 'LIVE',
+            'status'          => 1,
+            'summary'         => $templatePost->summary,
+            'centre_title'    => $cTitle,
+            'center_id'       => $cId,
+            'place_id'        => $plId,
+            'account_id'      => $aId,
+            'location_id'     => $lId,
+            'search_url'      => $initialSearchUrl,
+            'featured_image'  => $templatePost->featured_image,
+            'media'           => $templatePost->media,
+            'call_to_action'  => $templatePost->call_to_action,
+            'cta_action_type' => $templatePost->cta_action_type,
+            'cta_url'         => $templatePost->cta_url,
+            'offer'           => $templatePost->offer,
+            'event'           => $templatePost->event,
+            'raw'             => $batchToken ? ['batch_token' => $batchToken] : null,
+            'source'          => 'admin_publish',
+            'create_time'     => Carbon::now(),
+            'update_time'     => Carbon::now(),
+        ]);
+
+        $googleSuccess = false;
+        $errorMsg = null;
+
+        if ($isConnected) {
+            $gbpResult = $this->sendPostToGoogle($newPost, $accessToken);
+            if ($gbpResult['success']) {
+                $googleSuccess = true;
+            } else {
+                $errorMsg = $gbpResult['error'] ?? 'API Notice';
+            }
+        }
+
+        // Ensure search_url is never null
+        if (empty($newPost->getAttributes()['search_url']) || !str_contains((string) $newPost->getAttributes()['search_url'], 'http')) {
+            $newPost->search_url = $this->generateGoogleSearchUrl($newPost);
+            $newPost->save();
+        }
+
+        return [
+            'post'           => $newPost,
+            'google_success' => $googleSuccess,
+            'error'          => $errorMsg,
+        ];
+    }
+
+    /**
      * Create and publish live Post records for each place detail in the provided list.
      */
     protected function publishPlacesListToGoogle(Post $templatePost, array $placesDetails, $accessToken = null): array
     {
         $accessToken = $accessToken ?: $this->getAccessToken();
-        $isConnected = !empty($accessToken);
 
         $createdPosts = [];
         $publishedGbpCount = 0;
         $gbpErrors = [];
 
         foreach ($placesDetails as $pDetail) {
-            $uniquePostId = 'live_' . time() . '_' . Str::lower(Str::random(8));
-            $plId   = $pDetail['place_id'] ?? null;
             $cTitle = $pDetail['centre_title'] ?? 'ICA Edu Skills';
-            $cId    = $pDetail['center_id'] ?? null;
-            $aId    = $pDetail['account_id'] ?? null;
-            $lId    = $pDetail['location_id'] ?? null;
-
-            $initialSearchUrl = $this->generateGoogleSearchUrl((object)[
-                'place_id'     => $plId,
-                'centre_title' => $cTitle,
-                'center_id'    => $cId,
-            ]);
-
             try {
-                $newPost = Post::create([
-                    'post_id'         => $uniquePostId,
-                    'google_post_id'  => $uniquePostId,
-                    'topic_type'      => $templatePost->topic_type,
-                    'state'           => 'LIVE',
-                    'status'          => 1,
-                    'summary'         => $templatePost->summary,
-                    'centre_title'    => $cTitle,
-                    'center_id'       => $cId,
-                    'place_id'        => $plId,
-                    'account_id'      => $aId,
-                    'location_id'     => $lId,
-                    'search_url'      => $initialSearchUrl,
-                    'featured_image'  => $templatePost->featured_image,
-                    'media'           => $templatePost->media,
-                    'call_to_action'  => $templatePost->call_to_action,
-                    'cta_action_type' => $templatePost->cta_action_type,
-                    'cta_url'         => $templatePost->cta_url,
-                    'offer'           => $templatePost->offer,
-                    'event'           => $templatePost->event,
-                    'source'          => 'admin_publish',
-                    'create_time'     => Carbon::now(),
-                    'update_time'     => Carbon::now(),
-                ]);
-
-                // Directly publish to Google Business Profile if connected
-                if ($isConnected) {
-                    $gbpResult = $this->sendPostToGoogle($newPost, $accessToken);
-                    if ($gbpResult['success']) {
-                        $publishedGbpCount++;
-                    } else {
-                        $gbpErrors[] = "{$cTitle}: " . ($gbpResult['error'] ?? 'API Notice');
-                    }
+                $res = $this->publishSinglePlaceFromTemplate($templatePost, $pDetail, $accessToken);
+                $createdPosts[] = $res['post'];
+                if ($res['google_success']) {
+                    $publishedGbpCount++;
+                } elseif (!empty($res['error'])) {
+                    $gbpErrors[] = "{$cTitle}: {$res['error']}";
                 }
-
-                // Ensure search_url is never null
-                if (empty($newPost->search_url) || !str_contains($newPost->search_url, 'http')) {
-                    $newPost->search_url = $this->generateGoogleSearchUrl($newPost);
-                    $newPost->save();
-                }
-
-                $createdPosts[] = $newPost;
             } catch (\Exception $e) {
                 Log::error("Failed creating live post for center {$cTitle}: " . $e->getMessage());
             }
@@ -815,6 +1015,321 @@ class GmbPostController extends ReviewController
             'google_errors' => $gbpErrors,
             'posts'         => $createdPosts,
         ];
+    }
+
+    /**
+     * Process scheduled posts in safe time-bounded chunks (used by Artisan scheduler and manual batch endpoint).
+     */
+    public function processScheduledPosts(int $batchSize = self::SCHEDULE_BATCH_SIZE, int $maxSeconds = 25, ?int $onlyPostId = null): array
+    {
+        $lock = Cache::lock('gmb_process_scheduled_posts_lock', max(55, $maxSeconds + 30));
+        if (!$lock->get()) {
+            return [
+                'locked'           => true,
+                'processed'        => 0,
+                'google_synced'    => 0,
+                'failed'           => 0,
+                'completed_jobs'   => 0,
+                'remaining_posts'  => Post::where('state', 'SCHEDULED')->count(),
+                'remaining_places' => 0,
+                'errors'           => [],
+                'message'          => 'Another scheduled batch is currently running.',
+            ];
+        }
+
+        try {
+            $startedAt = microtime(true);
+            $query = Post::where('state', 'SCHEDULED');
+            if ($onlyPostId) {
+                $query->where('id', $onlyPostId);
+            }
+
+            $scheduledPosts = $query->orderBy('id', 'asc')->get();
+            $processedInRun = 0;
+            $googleSyncedInRun = 0;
+            $failedInRun = 0;
+            $completedJobs = 0;
+            $errors = [];
+
+            if ($scheduledPosts->isNotEmpty()) {
+                $accessToken = $this->getAccessToken();
+
+                foreach ($scheduledPosts as $scheduledPost) {
+                    if ($processedInRun >= $batchSize || ($processedInRun > 0 && (microtime(true) - $startedAt) >= $maxSeconds)) {
+                        break;
+                    }
+
+                    $post = Post::find($scheduledPost->id);
+                    if (!$post || strtoupper((string) $post->state) !== 'SCHEDULED') {
+                        continue;
+                    }
+
+                    $raw = is_array($post->raw) ? $post->raw : (json_decode($post->raw ?? '[]', true) ?: []);
+                    if (($raw['schedule_status'] ?? '') === 'paused') {
+                        continue;
+                    }
+
+                    $isGroupQueue = array_key_exists('pending_places', $raw) && (
+                        !empty($raw['pending_places']) || !empty($raw['is_group']) || ((int) ($raw['scheduled_total'] ?? 0) > 1)
+                    );
+
+                    // Single-post scheduled item
+                    if (!$isGroupQueue) {
+                        $googleOk = false;
+                        if (!empty($accessToken)) {
+                            $gbpRes = $this->sendPostToGoogle($post, $accessToken);
+                            if ($gbpRes['success']) {
+                                $googleOk = true;
+                                $googleSyncedInRun++;
+                            } else {
+                                $failedInRun++;
+                                $errText = $gbpRes['error'] ?? 'API Notice';
+                                $errors[] = ($post->centre_title ?: 'Center') . ': ' . $errText;
+                                $raw['last_error'] = $errText;
+                            }
+                        }
+
+                        if (empty($post->getAttributes()['search_url']) || !str_contains((string) $post->getAttributes()['search_url'], 'http')) {
+                            $post->search_url = $this->generateGoogleSearchUrl($post);
+                        }
+
+                        $raw = is_array($post->raw) ? $post->raw : $raw;
+                        $raw['schedule_status'] = 'completed';
+                        $raw['scheduled_processed'] = 1;
+                        $raw['scheduled_google_count'] = $googleOk ? 1 : 0;
+                        $raw['last_run_at'] = Carbon::now()->toDateTimeString();
+                        $raw['completed_at'] = Carbon::now()->toDateTimeString();
+
+                        $post->state = 'LIVE';
+                        $post->status = 1;
+                        $post->raw = $raw;
+                        $post->update_time = Carbon::now();
+                        $post->save();
+
+                        $processedInRun++;
+                        $completedJobs++;
+                        continue;
+                    }
+
+                    // Multi-place scheduled group item
+                    $pendingPlaces = array_values($raw['pending_places'] ?? []);
+                    if (empty($pendingPlaces)) {
+                        $raw['schedule_status'] = 'completed';
+                        $raw['completed_at'] = Carbon::now()->toDateTimeString();
+                        $post->raw = $raw;
+                        $post->save();
+                        $post->delete();
+                        $completedJobs++;
+                        continue;
+                    }
+
+                    $completedPlaces = is_array($raw['completed_places'] ?? null) ? $raw['completed_places'] : [];
+                    $failedPlaces = is_array($raw['failed_places'] ?? null) ? $raw['failed_places'] : [];
+                    $batchToken = $raw['batch_token'] ?? ($raw['batch_token'] = (string) Str::uuid());
+
+                    $raw['schedule_status'] = 'processing';
+                    $post->raw = $raw;
+                    $post->save();
+
+                    while (!empty($pendingPlaces) && $processedInRun < $batchSize) {
+                        if ($processedInRun > 0 && (microtime(true) - $startedAt) >= $maxSeconds) {
+                            break;
+                        }
+
+                        $pDetail = array_shift($pendingPlaces);
+                        $placeTitle = $pDetail['centre_title'] ?? 'ICA Edu Skills';
+
+                        try {
+                            $res = $this->publishSinglePlaceFromTemplate($post, $pDetail, $accessToken, $batchToken);
+                            $raw['scheduled_processed'] = (int) ($raw['scheduled_processed'] ?? 0) + 1;
+
+                            if ($res['google_success']) {
+                                $googleSyncedInRun++;
+                                $raw['scheduled_google_count'] = (int) ($raw['scheduled_google_count'] ?? 0) + 1;
+                                $completedPlaces[] = [
+                                    'centre_title'  => $placeTitle,
+                                    'place_id'      => $pDetail['place_id'] ?? null,
+                                    'google_synced' => true,
+                                ];
+                            } elseif (!empty($accessToken) && !empty($res['error'])) {
+                                $failedInRun++;
+                                $raw['scheduled_failed_count'] = (int) ($raw['scheduled_failed_count'] ?? 0) + 1;
+                                $raw['last_error'] = "{$placeTitle}: {$res['error']}";
+                                $errors[] = $raw['last_error'];
+                                $failedPlaces[] = [
+                                    'centre_title' => $placeTitle,
+                                    'place_id'     => $pDetail['place_id'] ?? null,
+                                    'error'        => $res['error'],
+                                ];
+                            } else {
+                                $completedPlaces[] = [
+                                    'centre_title'  => $placeTitle,
+                                    'place_id'      => $pDetail['place_id'] ?? null,
+                                    'google_synced' => false,
+                                ];
+                            }
+                        } catch (\Throwable $e) {
+                            $failedInRun++;
+                            $raw['scheduled_processed'] = (int) ($raw['scheduled_processed'] ?? 0) + 1;
+                            $raw['scheduled_failed_count'] = (int) ($raw['scheduled_failed_count'] ?? 0) + 1;
+                            $raw['last_error'] = "{$placeTitle}: {$e->getMessage()}";
+                            $errors[] = $raw['last_error'];
+                            $failedPlaces[] = [
+                                'centre_title' => $placeTitle,
+                                'place_id'     => $pDetail['place_id'] ?? null,
+                                'error'        => $e->getMessage(),
+                            ];
+                            Log::error("Scheduled GMB publish error for {$placeTitle}: " . $e->getMessage());
+                        }
+
+                        // Persist after each place so progress is never lost if interrupted
+                        $raw['pending_places'] = array_values($pendingPlaces);
+                        $raw['completed_places'] = $completedPlaces;
+                        $raw['failed_places'] = $failedPlaces;
+                        $raw['last_run_at'] = Carbon::now()->toDateTimeString();
+                        $post->raw = $raw;
+                        $post->update_time = Carbon::now();
+                        $post->save();
+
+                        $processedInRun++;
+                    }
+
+                    if (empty($pendingPlaces)) {
+                        $raw['schedule_status'] = 'completed';
+                        $raw['completed_at'] = Carbon::now()->toDateTimeString();
+                        $post->raw = $raw;
+                        $post->save();
+                        $post->delete();
+                        $completedJobs++;
+                    } else {
+                        $raw['schedule_status'] = 'pending';
+                        $post->raw = $raw;
+                        $post->save();
+                    }
+                }
+            }
+
+            $remainingPostsCollection = Post::where('state', 'SCHEDULED')->get();
+            $remainingPlaces = 0;
+            foreach ($remainingPostsCollection as $remPost) {
+                $remRaw = is_array($remPost->raw) ? $remPost->raw : (json_decode($remPost->raw ?? '[]', true) ?: []);
+                if (array_key_exists('pending_places', $remRaw) && is_array($remRaw['pending_places'])) {
+                    $remainingPlaces += count($remRaw['pending_places']);
+                } else {
+                    $remainingPlaces += 1;
+                }
+            }
+
+            return [
+                'locked'           => false,
+                'processed'        => $processedInRun,
+                'google_synced'    => $googleSyncedInRun,
+                'failed'           => $failedInRun,
+                'completed_jobs'   => $completedJobs,
+                'remaining_posts'  => $remainingPostsCollection->count(),
+                'remaining_places' => $remainingPlaces,
+                'errors'           => array_slice($errors, 0, 5),
+                'message'          => "Processed {$processedInRun} place(s). Remaining: {$remainingPlaces} place(s) across {$remainingPostsCollection->count()} scheduled batch(es).",
+            ];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Trigger a single safe background-style batch from the admin UI or AJAX progress runner.
+     */
+    public function processScheduledBatch(Request $request)
+    {
+        @set_time_limit(120);
+
+        $onlyPostId = $request->input('post_id') ? (int) $request->input('post_id') : null;
+        $batchSize = max(1, min(20, (int) $request->input('batch', self::SCHEDULE_BATCH_SIZE)));
+
+        $result = $this->processScheduledPosts($batchSize, 20, $onlyPostId);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json($result);
+        }
+
+        if (!empty($result['locked'])) {
+            return redirect()->back()->with('message', $result['message']);
+        }
+
+        $msg = "Processed {$result['processed']} place(s)";
+        if ($result['google_synced'] > 0) {
+            $msg .= " ({$result['google_synced']} pushed to Google Business Profile)";
+        }
+        $msg .= ". Remaining scheduled: {$result['remaining_places']} place(s) across {$result['remaining_posts']} batch(es).";
+        if (!empty($result['errors'])) {
+            $msg .= ' Notices: ' . implode('; ', array_slice($result['errors'], 0, 2));
+        }
+
+        $targetTab = ($result['remaining_posts'] ?? 0) > 0 ? 'scheduled' : 'published';
+        return redirect()->route('admin-gmb-posts', ['tab' => $targetTab])->with('message', $msg);
+    }
+
+    /**
+     * Cancel a scheduled batch and move remaining unpublished places back to Draft.
+     */
+    public function cancelScheduledPost(Request $request, $id)
+    {
+        try {
+            $post = Post::find($id);
+            if (!$post) {
+                $post = Post::where('post_id', $id)->orWhere('google_post_id', $id)->orWhere('uuid', $id)->first();
+            }
+
+            if (!$post || strtoupper((string) $post->state) !== 'SCHEDULED') {
+                return redirect()->route('admin-gmb-posts')->withErrors(['error' => "Scheduled post #{$id} was not found or already completed."]);
+            }
+
+            $raw = is_array($post->raw) ? $post->raw : (json_decode($post->raw ?? '[]', true) ?: []);
+            $pendingPlaces = is_array($raw['pending_places'] ?? null) ? array_values($raw['pending_places']) : [];
+
+            if (!empty($pendingPlaces)) {
+                $identifiers = array_values(array_map(
+                    fn ($p) => (string) ($p['identifier'] ?? $p['center_id'] ?? $p['place_id'] ?? ''),
+                    $pendingPlaces
+                ));
+                $count = count($pendingPlaces);
+                $firstPlace = $pendingPlaces[0];
+
+                $post->raw = $this->buildPlacesRawPayload($pendingPlaces, $identifiers, $raw, false);
+                $post->centre_title = $count > 1
+                    ? "{$count} Business Places (" . ($firstPlace['centre_title'] ?? 'ICA Edu Skills') . " + " . ($count - 1) . " more)"
+                    : ($firstPlace['centre_title'] ?? $post->centre_title);
+                $post->center_id = $firstPlace['center_id'] ?? $post->center_id;
+                $post->place_id = $firstPlace['place_id'] ?? $post->place_id;
+                $post->account_id = $firstPlace['account_id'] ?? $post->account_id;
+                $post->location_id = $firstPlace['location_id'] ?? $post->location_id;
+            } else {
+                unset(
+                    $raw['schedule_status'],
+                    $raw['scheduled_at'],
+                    $raw['scheduled_total'],
+                    $raw['scheduled_processed'],
+                    $raw['scheduled_google_count'],
+                    $raw['scheduled_failed_count'],
+                    $raw['batch_token'],
+                    $raw['pending_places'],
+                    $raw['completed_places'],
+                    $raw['failed_places'],
+                    $raw['last_run_at'],
+                    $raw['last_error']
+                );
+                $post->raw = $raw;
+            }
+
+            $post->state = 'DRAFT';
+            $post->status = 0;
+            $post->update_time = Carbon::now();
+            $post->save();
+
+            return redirect()->route('admin-gmb-posts', ['tab' => 'drafts'])->with('message', "Scheduled job for Post #{$post->id} cancelled and remaining places returned to Draft.");
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Unable to cancel scheduled post: ' . $e->getMessage()]);
+        }
     }
 
     /**
@@ -835,10 +1350,23 @@ class GmbPostController extends ReviewController
                 return redirect()->route('admin-gmb-posts')->withErrors(['error' => "Post #{$id} was not found in the database."]);
             }
 
+            if (strtoupper((string) $post->state) === 'SCHEDULED') {
+                return redirect()->route('admin-gmb-posts', ['tab' => 'scheduled'])->with('message', "Post #{$post->id} is already queued in Scheduled Tasks for background publishing.");
+            }
+
             $accessToken = $this->getAccessToken();
 
-            // If this is a grouped draft post, publish to all selected business places directly
+            // If this is a grouped draft post, schedule large batches to prevent 503 timeouts or publish small batches immediately
             if ($post->is_group && $post->places_count > 1) {
+                if ($this->shouldScheduleBatch((int) $post->places_count, $request)) {
+                    $this->schedulePostForPublishing($post);
+                    $msg = "Post #{$post->id} ({$post->places_count} business places) has been scheduled for background publishing! Laravel's scheduled task will publish them in safe batches of " . self::SCHEDULE_BATCH_SIZE . " places per minute without timing out.";
+                    if (empty($accessToken)) {
+                        $msg .= " (Note: Google account is currently disconnected; connect Google before the batch runs to sync directly to GBP).";
+                    }
+                    return redirect()->route('admin-gmb-posts', ['tab' => 'scheduled'])->with('message', $msg);
+                }
+
                 $groupRes = $this->publishGroupedPostToGoogle($post, $accessToken);
                 $msg = "Group post successfully published live across all {$groupRes['total']} Google Business Profiles!";
                 if (!empty($accessToken)) {
@@ -1038,6 +1566,7 @@ class GmbPostController extends ReviewController
             'Accept: application/json',
         ]);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -1528,6 +2057,12 @@ class GmbPostController extends ReviewController
                     }
                 }
 
+                if ($this->shouldScheduleBatch(count($additionalPlaces), $request)) {
+                    $this->scheduleAdditionalPlacesBatch($post, $additionalPlaces);
+                    $msg = "Original post updated and " . count($additionalPlaces) . " newly added place(s) scheduled for background publishing!";
+                    return redirect()->route('admin-gmb-posts', ['tab' => 'scheduled'])->with('message', $msg);
+                }
+
                 $additionalRes = $this->publishPlacesListToGoogle($post, $additionalPlaces, $accessToken);
                 $totalPublished = 1 + $additionalRes['total'];
                 $googleCount += $additionalRes['google_count'];
@@ -1596,8 +2131,14 @@ class GmbPostController extends ReviewController
             if ($publishNow) {
                 $accessToken = $this->getAccessToken();
 
-                // If this is a grouped post, publish across all target business places directly
+                // If this is a grouped post, schedule large batches or publish small ones directly
                 if ($isGroup) {
+                    if ($this->shouldScheduleBatch((int) $post->places_count, $request)) {
+                        $this->schedulePostForPublishing($post);
+                        $msg = "Post #{$post->id} proofread and scheduled for background publishing across all {$post->places_count} selected Google Business Profiles!";
+                        return redirect()->route('admin-gmb-posts', ['tab' => 'scheduled'])->with('message', $msg);
+                    }
+
                     $groupRes = $this->publishGroupedPostToGoogle($post, $accessToken);
                     $msg = "Post proofread and successfully published live across all {$groupRes['total']} selected Google Business Profiles!";
                     if (!empty($accessToken)) {
@@ -1654,12 +2195,21 @@ class GmbPostController extends ReviewController
                 return redirect()->route('admin-gmb-posts')->withErrors(['error' => "Post #{$id} was not found."]);
             }
 
+            if (strtoupper((string) $post->state) === 'SCHEDULED') {
+                return $this->cancelScheduledPost($request, $id);
+            }
+
             $newStatus = ($post->status == 1) ? 0 : 1;
             $newState  = ($newStatus == 1) ? 'LIVE' : 'DRAFT';
             $accessToken = $this->getAccessToken();
 
-            // If draft group post being toggled to active, multi-publish to all selected places
+            // If draft group post being toggled to active, schedule large batches or multi-publish small ones
             if ($post->status == 0 && $post->is_group && $post->places_count > 1) {
+                if ($this->shouldScheduleBatch((int) $post->places_count, $request)) {
+                    $this->schedulePostForPublishing($post);
+                    return redirect()->route('admin-gmb-posts', ['tab' => 'scheduled'])->with('message', "Group post #{$post->id} ({$post->places_count} places) scheduled for background publishing!");
+                }
+
                 $groupRes = $this->publishGroupedPostToGoogle($post, $accessToken);
                 return redirect()->route('admin-gmb-posts', ['tab' => 'published'])->with('message', "Group post published live across all {$groupRes['total']} business places!");
             }
@@ -1776,6 +2326,7 @@ class GmbPostController extends ReviewController
             'Accept: application/json',
         ]);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);

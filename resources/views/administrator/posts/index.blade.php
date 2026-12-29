@@ -141,7 +141,7 @@
         </div>
     </div>
 
-    <!-- Quick Navigation Tabs (All, Drafts, Published, Offers, Events) -->
+    <!-- Quick Navigation Tabs (All, Drafts, Scheduled, Published, Offers, Events) -->
     <div class="nav-align-top mb-4">
         <ul class="nav nav-pills flex-column flex-md-row gap-2">
             <li class="nav-item">
@@ -154,6 +154,14 @@
                     <i class="bx bx-edit-alt me-1"></i> Drafts / Proofreading
                     @if(($stats['draft_posts'] ?? 0) > 0)
                         <span class="badge rounded-pill bg-danger ms-1">{{ $stats['draft_posts'] }}</span>
+                    @endif
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ request('tab') === 'scheduled' ? 'active' : '' }} position-relative" href="{{ route('admin-gmb-posts', ['tab' => 'scheduled']) }}">
+                    <i class="bx bx-time-five me-1"></i> Scheduled Queue
+                    @if(($stats['scheduled_posts'] ?? 0) > 0)
+                        <span class="badge rounded-pill bg-info ms-1">{{ $stats['scheduled_posts'] }}</span>
                     @endif
                 </a>
             </li>
@@ -174,6 +182,35 @@
             </li>
         </ul>
     </div>
+
+    @if(($stats['scheduled_posts'] ?? 0) > 0)
+        <div class="alert alert-info shadow-sm border-start border-info border-4 mb-4" id="scheduledQueueBanner" role="alert">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-start gap-2">
+                    <i class="bx bx-time-five fs-2 text-info mt-1"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">
+                            Scheduled Bulk Publishing Queue ({{ $stats['scheduled_posts'] }} active {{ Str::plural('batch', $stats['scheduled_posts']) }})
+                        </h6>
+                        <p class="mb-0 small" id="scheduledQueueStatusText">
+                            Large multi-place posts are processed in safe batches ({{ \App\Http\Controllers\Administrator\GmbPostController::SCHEDULE_BATCH_SIZE }} places per run) via the <code>gmb:process-scheduled-posts</code> scheduled task every minute to prevent 503 timeouts.
+                        </p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <form method="POST" action="{{ route('admin-gmb-posts-process-scheduled') }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-info btn-sm text-white fw-semibold shadow-sm">
+                            <i class="bx bx-play-circle me-1"></i> Run Next Batch Now
+                        </button>
+                    </form>
+                    <button type="button" id="autoRunBatchesBtn" class="btn btn-outline-primary btn-sm bg-white fw-semibold" onclick="toggleAutoRunScheduledBatches()">
+                        <i class="bx bx-fast-forward me-1"></i> Auto-Process All in Browser
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <!-- Filter & Search Toolbar -->
     <div class="card mb-4 border-0 shadow-sm">
@@ -215,6 +252,7 @@
                         <option value="">All</option>
                         <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Live</option>
                         <option value="0" {{ request('status') === '0' || request('status') === 'draft' ? 'selected' : '' }}>Draft</option>
+                        <option value="scheduled" {{ request('status') === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
                     </select>
                 </div>
                 <div class="col-md-2 d-flex gap-2">
@@ -306,8 +344,15 @@
                             $topic = strtoupper($post->topic_type ?? 'STANDARD');
                             $isOffer = ($topic === 'OFFER');
                             $isEvent = ($topic === 'EVENT');
-                            $isDraft = (strtoupper($post->state ?? '') === 'DRAFT' || ($post->status ?? 1) == 0);
-                            $isGroup = ($post->is_group && $post->places_count > 1);
+                            $isScheduled = (strtoupper($post->state ?? '') === 'SCHEDULED');
+                            $isDraft = !$isScheduled && (strtoupper($post->state ?? '') === 'DRAFT' || ($post->status ?? 1) == 0);
+                            $isGroup = (!empty($post->is_group) && ($post->places_count ?? 1) > 1);
+                            $rawData = is_array($post->raw ?? null) ? $post->raw : (is_string($post->raw ?? null) ? (json_decode($post->raw, true) ?: []) : []);
+                            $schedTotal = (int) ($rawData['scheduled_total'] ?? ($post->places_count ?? 1));
+                            $schedProcessed = (int) ($rawData['scheduled_processed'] ?? 0);
+                            $schedGoogleCount = (int) ($rawData['scheduled_google_count'] ?? 0);
+                            $schedFailedCount = (int) ($rawData['scheduled_failed_count'] ?? 0);
+                            $schedPercent = $schedTotal > 0 ? min(100, (int) round(($schedProcessed / $schedTotal) * 100)) : 0;
 
                             $img = $post->featured_image ?: ($post->image_url ?? null);
                             $centerObj = $post->center ?? null;
@@ -348,7 +393,7 @@
                                 $humanDate = '';
                             }
                         @endphp
-                        <tr class="{{ $isDraft ? 'table-warning bg-opacity-10' : '' }}" id="post-row-{{ $post->id }}">
+                        <tr class="{{ $isScheduled ? 'table-info bg-opacity-10' : ($isDraft ? 'table-warning bg-opacity-10' : '') }}" id="post-row-{{ $post->id }}">
                             <!-- Row Checkbox for Bulk Selection -->
                             <td class="text-center">
                                 @if(!empty($post->id))
@@ -462,12 +507,31 @@
                                 <small class="text-dark d-block fw-semibold">{{ $formattedDate }}</small>
                                 @if($humanDate)
                                     <small class="text-muted" style="font-size: 11px;">{{ $humanDate }}</small>
+                                    {{$post->created_at}}
                                 @endif
                             </td>
 
                             <!-- State & Status Badge -->
                             <td>
-                                @if($isDraft)
+                                @if($isScheduled)
+                                    <span class="badge bg-info text-white px-2 py-1 shadow-sm d-inline-flex align-items-center mb-1">
+                                        <i class="bx bx-time-five me-1"></i> Scheduled ({{ $schedProcessed }} / {{ $schedTotal }})
+                                    </span>
+                                    <div class="progress my-1" style="height: 6px; min-width: 110px;">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width: {{ $schedPercent }}%;" aria-valuenow="{{ $schedPercent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <small class="text-muted d-block" style="font-size: 10.5px;">
+                                        {{ $schedGoogleCount }} synced
+                                        @if($schedFailedCount > 0)
+                                            &middot; <span class="text-danger">{{ $schedFailedCount }} errors</span>
+                                        @endif
+                                    </small>
+                                    @if(!empty($rawData['last_error']))
+                                        <small class="text-danger d-block text-truncate" style="max-width: 150px; font-size: 10px;" title="{{ $rawData['last_error'] }}">
+                                            {{ $rawData['last_error'] }}
+                                        </small>
+                                    @endif
+                                @elseif($isDraft)
                                     @if($isGroup)
                                         <span class="badge bg-warning text-dark px-2 py-1 shadow-sm d-inline-flex align-items-center mb-1">
                                             <i class="bx bx-layer me-1"></i> Group Draft ({{ $post->places_count }} Places)
@@ -488,62 +552,95 @@
                                     </span>
                                 @endif
 
-                                <div>
-                                    @if($post->is_google_synced)
-                                        <span class="badge bg-label-success py-0 px-2" style="font-size: 10px;" title="Confirmed published to Google Business Profile">
-                                            <i class="bx bxl-google me-1"></i> Live on GBP
-                                        </span>
-                                    @elseif(!$isGroup)
-                                        <span class="badge bg-label-secondary py-0 px-2" style="font-size: 10px;" title="Published locally on website portal. Click Google button in actions to sync to GBP.">
-                                            <i class="bx bx-globe me-1"></i> Web Portal
-                                        </span>
-                                    @endif
-                                </div>
+                                @if(!$isScheduled)
+                                    <div>
+                                        @if(!empty($post->is_google_synced))
+                                            <span class="badge bg-label-success py-0 px-2" style="font-size: 10px;" title="Confirmed published to Google Business Profile">
+                                                <i class="bx bxl-google me-1"></i> Live on GBP
+                                            </span>
+                                        @elseif(!$isGroup)
+                                            <span class="badge bg-label-secondary py-0 px-2" style="font-size: 10px;" title="Published locally on website portal. Click Google button in actions to sync to GBP.">
+                                                <i class="bx bx-globe me-1"></i> Web Portal
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
 
                             <!-- Actions -->
                             <td class="text-center">
                                 <div class="d-inline-flex gap-1 align-items-center">
-                                    <!-- Proofread / Edit Modal Button -->
-                                    <button type="button" 
-                                            class="btn btn-sm btn-icon {{ $isDraft ? 'btn-primary' : 'btn-outline-info' }}" 
-                                            title="{{ $isDraft ? ($isGroup ? ('Proofread & Publish to ' . $post->places_count . ' Places') : 'Proofread & Publish') : 'View / Edit Post' }}"
-                                            onclick='openProofreadModal(@json($post))'>
-                                        <i class="bx {{ $isDraft ? 'bx-edit' : 'bx-show' }}"></i>
-                                    </button>
-
-                                    <!-- Push Directly to Google Business Profile Form -->
-                                    @if(!empty($post->id))
-                                        <form method="POST" action="{{ route('admin-publish-post-to-google', $post->id) }}" class="d-inline" onsubmit="return confirm('{{ $isGroup ? ('Publish this post directly to all ' . $post->places_count . ' selected Google Business Profiles?') : 'Publish this post directly to your live Google Business Profile listing?' }}');">
+                                    @if($isScheduled && !empty($post->id))
+                                        <!-- Run Next Batch Now -->
+                                        <form method="POST" action="{{ route('admin-gmb-posts-process-scheduled') }}" class="d-inline">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm btn-icon {{ $post->is_google_synced ? 'btn-outline-success' : 'btn-outline-danger' }}" title="{{ $isGroup ? ('Publish Directly Across All ' . $post->places_count . ' Google Profiles') : ($post->is_google_synced ? 'Re-sync live to Google Business Profile' : 'Publish Directly to Google Business Profile') }}">
-                                                <i class="bx bxl-google"></i>
+                                            <input type="hidden" name="post_id" value="{{ $post->id }}">
+                                            <button type="submit" class="btn btn-sm btn-icon btn-info text-white" title="Process Next Batch ({{ \App\Http\Controllers\Administrator\GmbPostController::SCHEDULE_BATCH_SIZE }} places)">
+                                                <i class="bx bx-play"></i>
                                             </button>
                                         </form>
 
-                                        <!-- Quick Toggle Status / Publish Form -->
-                                        <form method="POST" action="{{ route('admin-toggle-post-status', $post->id) }}" class="d-inline" onsubmit="return confirm('{{ $isGroup ? ('Publish this group post to all ' . $post->places_count . ' selected places?') : 'Change status of this post?' }}');">
+                                        <!-- Cancel Schedule & Return Remaining Places to Draft -->
+                                        <form method="POST" action="{{ route('admin-gmb-posts-cancel-schedule', $post->id) }}" class="d-inline" onsubmit="return confirm('Cancel scheduled publishing and move remaining unpublished places back to Draft?');">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm btn-icon {{ $isDraft ? 'btn-outline-success' : 'btn-outline-warning' }}" title="{{ $isDraft ? ($isGroup ? ('Publish to All ' . $post->places_count . ' Places') : 'Publish Post (Live)') : 'Move to Draft' }}">
-                                                <i class="bx {{ $isDraft ? 'bx-check' : 'bx-hide' }}"></i>
+                                            <button type="submit" class="btn btn-sm btn-icon btn-outline-warning" title="Cancel Schedule (Move Remaining to Draft)">
+                                                <i class="bx bx-pause"></i>
                                             </button>
                                         </form>
 
-                                        <!-- Delete Post Form -->
-                                        <form method="POST" action="{{ route('admin-delete-post', $post->id) }}" class="d-inline" onsubmit="return confirm('Delete this post? If live, it will also be automatically removed from Google Business Profile.');">
+                                        <!-- Delete Scheduled Post Form -->
+                                        <form method="POST" action="{{ route('admin-delete-post', $post->id) }}" class="d-inline" onsubmit="return confirm('Delete this scheduled post batch? Already-published places will remain live.');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Delete Post (also deletes from Google)">
+                                            <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Delete Scheduled Batch">
                                                 <i class="bx bx-trash"></i>
                                             </button>
                                         </form>
-                                    @endif
+                                    @else
+                                        <!-- Proofread / Edit Modal Button -->
+                                        <button type="button" 
+                                                class="btn btn-sm btn-icon {{ $isDraft ? 'btn-primary' : 'btn-outline-info' }}" 
+                                                title="{{ $isDraft ? ($isGroup ? ('Proofread & Publish to ' . $post->places_count . ' Places') : 'Proofread & Publish') : 'View / Edit Post' }}"
+                                                onclick='openProofreadModal(@json($post))'>
+                                            <i class="bx {{ $isDraft ? 'bx-edit' : 'bx-show' }}"></i>
+                                        </button>
 
-                                    <!-- Link to Google Search -->
-                                    @if(!empty($post->search_url))
-                                        <a href="{{ $post->search_url }}" target="_blank" class="btn btn-sm btn-icon btn-outline-secondary" title="View on Google Search / Maps">
-                                            <i class="bx bx-link-external"></i>
-                                        </a>
+                                        <!-- Push Directly to Google Business Profile Form -->
+                                        @if(!empty($post->id))
+                                            @php
+                                                $isLargeBatch = $isGroup && (($post->places_count ?? 1) > \App\Http\Controllers\Administrator\GmbPostController::SCHEDULE_PLACE_THRESHOLD);
+                                            @endphp
+                                            <form method="POST" action="{{ route('admin-publish-post-to-google', $post->id) }}" class="d-inline" onsubmit="return confirm('{{ $isLargeBatch ? ('Schedule background publishing across all ' . $post->places_count . ' Google Business Profiles? This runs in batches via the scheduled task to prevent timeouts.') : ($isGroup ? ('Publish this post directly to all ' . $post->places_count . ' selected Google Business Profiles?') : 'Publish this post directly to your live Google Business Profile listing?') }}');">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-icon {{ !empty($post->is_google_synced) ? 'btn-outline-success' : 'btn-outline-danger' }}" title="{{ $isLargeBatch ? ('Schedule Background Publish Across All ' . $post->places_count . ' Google Profiles') : ($isGroup ? ('Publish Directly Across All ' . $post->places_count . ' Google Profiles') : (!empty($post->is_google_synced) ? 'Re-sync live to Google Business Profile' : 'Publish Directly to Google Business Profile')) }}">
+                                                    <i class="bx bxl-google"></i>
+                                                </button>
+                                            </form>
+
+                                            <!-- Quick Toggle Status / Publish Form -->
+                                            <form method="POST" action="{{ route('admin-toggle-post-status', $post->id) }}" class="d-inline" onsubmit="return confirm('{{ $isLargeBatch ? ('Schedule background publish across all ' . $post->places_count . ' selected places?') : ($isGroup ? ('Publish this group post to all ' . $post->places_count . ' selected places?') : 'Change status of this post?') }}');">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-icon {{ $isDraft ? 'btn-outline-success' : 'btn-outline-warning' }}" title="{{ $isDraft ? ($isGroup ? ('Publish to All ' . $post->places_count . ' Places') : 'Publish Post (Live)') : 'Move to Draft' }}">
+                                                    <i class="bx {{ $isDraft ? 'bx-check' : 'bx-hide' }}"></i>
+                                                </button>
+                                            </form>
+
+                                            <!-- Delete Post Form -->
+                                            <form method="POST" action="{{ route('admin-delete-post', $post->id) }}" class="d-inline" onsubmit="return confirm('Delete this post? If live, it will also be automatically removed from Google Business Profile.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Delete Post (also deletes from Google)">
+                                                    <i class="bx bx-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        <!-- Link to Google Search -->
+                                        @if(!empty($post->search_url))
+                                            <a href="{{ $post->search_url }}" target="_blank" class="btn btn-sm btn-icon btn-outline-secondary" title="View on Google Search / Maps">
+                                                <i class="bx bx-link-external"></i>
+                                            </a>
+                                        @endif
                                     @endif
                                 </div>
                             </td>
@@ -986,8 +1083,16 @@
                     </div>
                 </div>
 
-                <div class="modal-footer bg-light py-3 d-flex justify-content-between align-items-center">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <div class="modal-footer bg-light py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" name="schedule_publish" value="1" id="proofreadScheduleToggle" onchange="updateProofreadPlacesUI()">
+                            <label class="form-check-label small fw-semibold text-dark" for="proofreadScheduleToggle">
+                                Run via Scheduled Background Task <span class="text-muted">(auto for &gt; {{ \App\Http\Controllers\Administrator\GmbPostController::SCHEDULE_PLACE_THRESHOLD }} places)</span>
+                            </label>
+                        </div>
+                    </div>
                     <div class="d-flex gap-2">
                         <button type="submit" name="status" value="0" class="btn btn-outline-warning">
                             <i class="bx bx-save me-1"></i> Save Draft
@@ -1387,10 +1492,28 @@
             }
         }
 
+        var scheduleThreshold = {{ \App\Http\Controllers\Administrator\GmbPostController::SCHEDULE_PLACE_THRESHOLD }};
+        var scheduleToggle = document.getElementById('proofreadScheduleToggle');
+        if (scheduleToggle) {
+            if (count > scheduleThreshold) {
+                scheduleToggle.checked = true;
+                scheduleToggle.disabled = true;
+            } else {
+                scheduleToggle.disabled = false;
+            }
+        }
+
         if (publishBtnText) {
-            publishBtnText.textContent = count > 1
-                ? ('Publish Live to All ' + count + ' Profiles')
-                : 'Publish Live Now';
+            var useSchedule = (count > scheduleThreshold) || (scheduleToggle && scheduleToggle.checked);
+            if (useSchedule && count > 1) {
+                publishBtnText.textContent = 'Schedule & Publish All ' + count + ' Profiles';
+            } else if (useSchedule) {
+                publishBtnText.textContent = 'Schedule Background Publish';
+            } else if (count > 1) {
+                publishBtnText.textContent = 'Publish Live to All ' + count + ' Profiles';
+            } else {
+                publishBtnText.textContent = 'Publish Live Now';
+            }
         }
 
         if (stateBadgeEl && modalForm && modalForm.dataset.isDraft === '1') {
@@ -1398,6 +1521,72 @@
                 ? '<span class="badge bg-warning text-dark"><i class="bx bx-layer me-1"></i> Group Draft (' + count + ' Places)</span>'
                 : '<span class="badge bg-warning text-dark"><i class="bx bx-edit-alt me-1"></i> Draft (Proofreading Required)</span>';
         }
+    }
+
+    var autoRunBatchesActive = false;
+
+    function toggleAutoRunScheduledBatches() {
+        var btn = document.getElementById('autoRunBatchesBtn');
+        var statusEl = document.getElementById('scheduledQueueStatusText');
+
+        if (autoRunBatchesActive) {
+            autoRunBatchesActive = false;
+            if (btn) btn.innerHTML = '<i class="bx bx-fast-forward me-1"></i> Auto-Process All in Browser';
+            return;
+        }
+
+        autoRunBatchesActive = true;
+        if (btn) btn.innerHTML = '<i class="bx bx-stop-circle me-1"></i> Stop Auto-Process';
+        runNextScheduledBatchLoop(statusEl, btn);
+    }
+
+    function runNextScheduledBatchLoop(statusEl, btn) {
+        if (!autoRunBatchesActive) return;
+
+        var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+        if (statusEl) {
+            statusEl.textContent = 'Processing next batch in background... Please keep this tab open.';
+        }
+
+        fetch('{{ route("admin-gmb-posts-process-scheduled") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            },
+            body: JSON.stringify({})
+        })
+        .then(function(resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.json();
+        })
+        .then(function(data) {
+            if (statusEl && data.message) {
+                statusEl.textContent = data.message;
+            }
+
+            if ((data.remaining_posts || 0) > 0 && autoRunBatchesActive) {
+                setTimeout(function() {
+                    runNextScheduledBatchLoop(statusEl, btn);
+                }, data.locked ? 3000 : 800);
+            } else {
+                autoRunBatchesActive = false;
+                if (btn) btn.innerHTML = '<i class="bx bx-check me-1"></i> Completed! Reloading...';
+                setTimeout(function() {
+                    window.location.reload();
+                }, 900);
+            }
+        })
+        .catch(function(err) {
+            autoRunBatchesActive = false;
+            if (btn) btn.innerHTML = '<i class="bx bx-fast-forward me-1"></i> Auto-Process All in Browser';
+            if (statusEl) {
+                statusEl.textContent = 'Batch request paused (' + err.message + '). You can click Auto-Process again or let cron finish.';
+            }
+        });
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -1501,6 +1690,12 @@
         var stateBadgeEl = document.getElementById('proofreadStateBadge');
         if (!isDraft && stateBadgeEl) {
             stateBadgeEl.innerHTML = '<span class="badge bg-success"><i class="bx bx-check-circle me-1"></i> Live / Published</span>';
+        }
+
+        var scheduleToggleEl = document.getElementById('proofreadScheduleToggle');
+        if (scheduleToggleEl) {
+            scheduleToggleEl.checked = false;
+            scheduleToggleEl.disabled = false;
         }
 
         updateProofreadPlacesUI();

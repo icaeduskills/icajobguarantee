@@ -212,6 +212,8 @@ Route::group(['prefix' => 'administrator', 'namespace' => 'Admin'], function () 
         Route::match(['get', 'post', 'put'], '/admin-gmb-posts/update/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'update'])->name('admin-update-post');
         Route::match(['get', 'post'], '/admin-gmb-posts/toggle-status/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'togglePostStatus'])->name('admin-toggle-post-status');
         Route::match(['get', 'post'], '/admin-gmb-posts/publish-to-google/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'publishSingleToGoogle'])->name('admin-publish-post-to-google');
+        Route::post('/admin-gmb-posts/process-scheduled', [App\Http\Controllers\Administrator\GmbPostController::class, 'processScheduledBatch'])->name('admin-gmb-posts-process-scheduled');
+        Route::post('/admin-gmb-posts/cancel-schedule/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'cancelScheduledPost'])->name('admin-gmb-posts-cancel-schedule');
         Route::match(['get', 'post', 'delete'], '/admin-gmb-posts/delete/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'deletePost'])->name('admin-delete-post');
 
         // Post Schedulers CRUD
@@ -458,6 +460,8 @@ Route::group(['middleware' => ['auth', 'admin.access']], function () {
     Route::post('/admin-gmb-posts/bulk-action', [App\Http\Controllers\Administrator\GmbPostController::class, 'bulkAction']);
     Route::match(['get', 'post'], '/admin-gmb-posts/toggle-status/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'togglePostStatus']);
     Route::match(['get', 'post'], '/admin-gmb-posts/publish-to-google/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'publishSingleToGoogle']);
+    Route::post('/admin-gmb-posts/process-scheduled', [App\Http\Controllers\Administrator\GmbPostController::class, 'processScheduledBatch']);
+    Route::post('/admin-gmb-posts/cancel-schedule/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'cancelScheduledPost']);
     Route::match(['get', 'post', 'delete'], '/admin-gmb-posts/delete/{id}', [App\Http\Controllers\Administrator\GmbPostController::class, 'deletePost']);
     Route::get('/post-schedulers', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'index']);
     Route::get('/add-post-scheduler', [App\Http\Controllers\Administrator\PostSchedulerController::class, 'add']);

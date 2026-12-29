@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -15,3 +16,8 @@ Schedule::call(function () {
     $controller = new \App\Http\Controllers\GoogleDriveController();
     $controller->upload();
 })->twiceMonthly(1, 15, '02:30');
+
+// Process bulk GMB posts in safe batches every minute to prevent 503 timeouts
+Schedule::command('gmb:process-scheduled-posts --batch=10 --max-seconds=25')
+    ->everyMinute()
+    ->withoutOverlapping(5);
