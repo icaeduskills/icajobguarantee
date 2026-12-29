@@ -1581,11 +1581,11 @@ button.alt-menu-btn.float-left {
   top: 53px;
   color: #4c4c4c;
   background: #fff;
-  padding: 5px;
+  /* padding: 5px; */
   width: 700px;
   border-radius: 5px;
   display: none;
-  min-height: 260px;
+  /* min-height: 260px; */
 }
 
 .category-courses-submenu {
