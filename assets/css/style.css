@@ -5847,6 +5847,8 @@ a.comment-reply-link {
 .course-page-section .short-filter-tab {
   border-bottom: 1px solid #eee;
   padding-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
 }
 
 .course-page-section .course-list-view {
