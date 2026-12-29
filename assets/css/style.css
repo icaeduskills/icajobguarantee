@@ -38284,10 +38284,14 @@ ul.module-tab li:after {
 }
 
 
-/* ==========================================
-           SECTION 1: LIGHT BACKGROUND
-        ========================================== */
-        .ica-dombivli-training {
+
+
+
+
+
+
+
+.ica-dombivli-training {
             padding: 75px 0;
             background: #f4f5fc;
         }
@@ -38326,28 +38330,41 @@ ul.module-tab li:after {
             margin: 0;
         }
 
-        .ica-training-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 18px;
+        /* Training List */
+
+        .ica-dombivli-training ul {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .ica-dombivli-training ul li {
+            position: relative;
             height: 100%;
-            padding: 25px 22px;
+            padding: 25px 22px 25px 88px;
             background: #ffffff;
             border: 1px solid #e7e8f2;
             border-radius: 12px;
             transition: all 0.3s ease;
         }
 
-        .ica-training-item:hover {
+        .ica-dombivli-training ul li:hover {
             border-color: #3e4095;
             transform: translateY(-4px);
             box-shadow: 0 12px 30px rgba(39, 45, 110, 0.08);
         }
 
-        .ica-training-icon {
-            flex: 0 0 52px;
-            width: 52px;
-            height: 52px;
+        /* Training CSS Icons */
+
+        .ica-dombivli-training ul li::before {
+            position: absolute;
+            top: 25px;
+            left: 22px;
+            width: 48px;
+            height: 48px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -38355,31 +38372,51 @@ ul.module-tab li:after {
             border-radius: 10px;
             color: #3e4095;
             font-size: 25px;
+            font-weight: 700;
+            line-height: 1;
             transition: all 0.3s ease;
         }
 
-        .ica-training-item:hover .ica-training-icon {
+        .ica-dombivli-training ul li:nth-child(1)::before {
+            content: "▤";
+        }
+
+        .ica-dombivli-training ul li:nth-child(2)::before {
+            content: "✓";
+        }
+
+        .ica-dombivli-training ul li:nth-child(3)::before {
+            content: "▥";
+        }
+
+        .ica-dombivli-training ul li:nth-child(4)::before {
+            content: "◎";
+        }
+
+        .ica-dombivli-training ul li:hover::before {
             background: #3e4095;
             color: #ffffff;
         }
 
-        .ica-training-content h3 {
+        .ica-dombivli-training ul li h3 {
             color: #252849;
             font-size: 17px;
             font-weight: 700;
             margin: 2px 0 8px;
         }
 
-        .ica-training-content p {
+        .ica-dombivli-training ul li p {
             color: #6b7080;
             font-size: 14px;
             line-height: 1.7;
             margin: 0;
         }
 
+
         /* ==========================================
-           SECTION 2: DARK BACKGROUND
+           SECTION 2: COMPANIES & JOB PROFILES
         ========================================== */
+
         .ica-dombivli-jobs {
             padding: 75px 0;
             background: #111936;
@@ -38415,62 +38452,105 @@ ul.module-tab li:after {
             margin: 0;
         }
 
-        /* Job statistics */
+
+        /* ==========================================
+           JOB STATISTICS LIST
+        ========================================== */
+
         .ica-job-stats {
             margin-bottom: 35px;
         }
 
-        .ica-job-stat {
-            display: flex;
-            align-items: center;
+        .ica-job-stats ul {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
-            height: 100%;
-            padding: 22px 20px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .ica-job-stats ul li {
+            position: relative;
+            min-height: 125px;
+            padding: 22px 18px 22px 82px;
             background: #1b2545;
             border: 1px solid rgba(255, 255, 255, 0.09);
             border-radius: 10px;
             transition: all 0.3s ease;
         }
 
-        .ica-job-stat:hover {
+        .ica-job-stats ul li:hover {
             background: #242f55;
             border-color: #7779db;
             transform: translateY(-3px);
         }
 
-        .ica-job-stat-icon {
-            flex: 0 0 48px;
-            width: 48px;
-            height: 48px;
+        /* Statistics CSS Icons */
+
+        .ica-job-stats ul li::before {
+            position: absolute;
+            top: 25px;
+            left: 18px;
+            width: 46px;
+            height: 46px;
             display: flex;
             align-items: center;
             justify-content: center;
             background: rgba(129, 132, 255, 0.13);
             border-radius: 10px;
             color: #a5a7ff;
-            font-size: 24px;
+            font-size: 25px;
+            font-weight: 700;
+            line-height: 1;
+            transition: all 0.3s ease;
         }
 
-        .ica-job-stat h3 {
+        .ica-job-stats ul li:nth-child(1)::before {
+            content: "▣";
+        }
+
+        .ica-job-stats ul li:nth-child(2)::before {
+            content: "in";
+            font-size: 23px;
+            font-family: Arial, sans-serif;
+        }
+
+        .ica-job-stats ul li:nth-child(3)::before {
+            content: "⌕";
+            font-size: 32px;
+        }
+
+        .ica-job-stats ul li:hover::before {
+            background: #3e4095;
+            color: #ffffff;
+        }
+
+        .ica-job-stats ul li h3 {
+            color: #ffffff;
             font-size: 27px;
             font-weight: 700;
-            color: #ffffff;
             margin: 0 0 3px;
         }
 
-        .ica-job-stat p {
+        .ica-job-stats ul li h4 {
+            color: #e4e6f0;
             font-size: 13px;
             font-weight: 600;
-            color: #e4e6f0;
             margin: 0 0 4px;
         }
 
-        .ica-job-stat span {
+        .ica-job-stats ul li p {
             color: #9da6c1;
             font-size: 12px;
+            margin: 0;
         }
 
-        /* Job table */
+
+        /* ==========================================
+           JOB TABLE
+        ========================================== */
+
         .ica-job-table-wrap {
             background: #1b2545;
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -38508,10 +38588,11 @@ ul.module-tab li:after {
             white-space: nowrap;
         }
 
-        .ica-job-table-count i {
+        .ica-job-table-count::before {
+            content: "⌖";
             color: #a5a7ff;
-            margin-right: 4px;
-            font-size: 16px;
+            font-size: 18px;
+            margin-right: 5px;
         }
 
         .ica-job-table {
@@ -38569,7 +38650,11 @@ ul.module-tab li:after {
             font-weight: 600;
         }
 
-        /* Source note */
+
+        /* ==========================================
+           SOURCE NOTE
+        ========================================== */
+
         .ica-jobs-note {
             display: flex;
             align-items: flex-start;
@@ -38580,15 +38665,20 @@ ul.module-tab li:after {
             margin: 18px 0 0;
         }
 
-        .ica-jobs-note i {
+        .ica-jobs-note::before {
+            content: "ⓘ";
             color: #a5a7ff;
-            font-size: 17px;
+            font-size: 16px;
             flex-shrink: 0;
-            margin-top: 1px;
         }
 
-        /* Tablet */
+
+        /* ==========================================
+           RESPONSIVE CSS
+        ========================================== */
+
         @media (max-width: 991px) {
+
             .ica-dombivli-training,
             .ica-dombivli-jobs {
                 padding: 55px 0;
@@ -38599,13 +38689,27 @@ ul.module-tab li:after {
                 font-size: 28px;
             }
 
-            .ica-training-item {
-                padding: 20px 18px;
+            .ica-dombivli-training ul li {
+                padding: 20px 18px 20px 78px;
+            }
+
+            .ica-dombivli-training ul li::before {
+                top: 20px;
+                left: 18px;
+            }
+
+            .ica-job-stats ul {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .ica-job-stats ul li:last-child {
+                grid-column: 1 / -1;
             }
         }
 
-        /* Mobile */
+
         @media (max-width: 767px) {
+
             .ica-dombivli-training,
             .ica-dombivli-jobs {
                 padding: 45px 0;
@@ -38626,24 +38730,29 @@ ul.module-tab li:after {
                 font-size: 14px;
             }
 
-            .ica-training-item {
-                gap: 14px;
-                padding: 18px 15px;
+            .ica-dombivli-training ul {
+                grid-template-columns: 1fr;
+                gap: 12px;
             }
 
-            .ica-training-icon {
-                flex-basis: 45px;
-                width: 45px;
-                height: 45px;
+            .ica-dombivli-training ul li {
+                padding: 18px 15px 18px 70px;
+            }
+
+            .ica-dombivli-training ul li::before {
+                top: 18px;
+                left: 15px;
+                width: 42px;
+                height: 42px;
                 font-size: 22px;
             }
 
-            .ica-training-content h3 {
+            .ica-dombivli-training ul li h3 {
                 font-size: 16px;
             }
 
-            .ica-job-stat {
-                padding: 18px;
+            .ica-job-stats ul li {
+                padding: 20px 15px 20px 75px;
             }
 
             .ica-job-table-heading {
@@ -38656,11 +38765,33 @@ ul.module-tab li:after {
             }
         }
 
-        /* Small mobile */
-        @media (max-width: 480px) {
+
+        @media (max-width: 575px) {
+
             .ica-dombivli-training-heading h2,
             .ica-jobs-heading h2 {
                 font-size: 22px;
+            }
+
+            .ica-job-stats ul {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .ica-job-stats ul li {
+                min-height: 115px;
+                padding: 20px 15px 20px 75px;
+            }
+
+            .ica-job-stats ul li:last-child {
+                grid-column: auto;
+            }
+
+            .ica-job-stats ul li::before {
+                top: 22px;
+                left: 15px;
+                width: 44px;
+                height: 44px;
             }
 
             .ica-job-table-heading {
@@ -38673,13 +38804,6 @@ ul.module-tab li:after {
                 padding: 12px 14px;
             }
         }
-
-
-
-
-
-
-
 
 
 
