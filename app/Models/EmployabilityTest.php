@@ -28,9 +28,9 @@ class EmployabilityTest extends Model
     ];
 
     protected $casts = [
-        'total_marks' => 'decimal:2',
-        'pass_marks' => 'decimal:2',
-        'negative_marks_per_question' => 'decimal:2',
+        'total_marks' => 'float',
+        'pass_marks' => 'float',
+        'negative_marks_per_question' => 'float',
         'randomize_questions' => 'boolean',
         'prevent_copy_paste' => 'boolean',
         'prevent_right_click' => 'boolean',

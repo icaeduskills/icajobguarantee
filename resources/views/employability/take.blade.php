@@ -45,7 +45,7 @@
             <div class="row align-items-center">
                 <div class="col-md-6">
                     <h5 class="mb-0 text-white text-truncate">{{ $test->title }}</h5>
-                    <small class="text-white-50">Candidate: {{ $attempt->candidate_name }} ({{ $attempt->candidate_email ?: $attempt->candidate_phone }})</small>
+                    <small class="text-white-50">Candidate: {{ $attempt->candidate_name }}@if($attempt->candidate_email || $attempt->candidate_phone) ({{ $attempt->candidate_email ?: $attempt->candidate_phone }})@endif</small>
                 </div>
                 <div class="col-md-6 text-md-end mt-2 mt-md-0">
                     <span class="text-white-50 me-2">Time Remaining:</span>

@@ -489,6 +489,7 @@ Route::post('/employability-test/{slug}/start', [App\Http\Controllers\Employabil
 Route::get('/employability-test/{slug}/take/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'takeTest'])->name('employability-test-take');
 Route::post('/employability-test/{slug}/submit/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'submitTest'])->name('employability-test-submit');
 Route::get('/employability-test/{slug}/result/{attemptId}', [App\Http\Controllers\EmployabilityTestController::class, 'result'])->name('employability-test-result');
+Route::post('/employability-test/{slug}/result/{attemptId}/save-lead', [App\Http\Controllers\EmployabilityTestController::class, 'saveReportLead'])->name('employability-test-save-lead');
 
 //Route::any('/google-reviews', [App\Http\Controllers\IndexController::class, 'reviews'])->name('google-reviews-direct');
 Route::any('/google-posts', [App\Http\Controllers\IndexController::class, 'posts'])->name('google-posts-direct');

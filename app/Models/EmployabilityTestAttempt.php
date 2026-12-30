@@ -30,7 +30,7 @@ class EmployabilityTestAttempt extends Model
         'start_time' => 'datetime',
         'end_time' => 'datetime',
         'answers_data' => 'array',
-        'total_score' => 'decimal:2',
+        'total_score' => 'float',
         'percentage' => 'decimal:2',
     ];
 

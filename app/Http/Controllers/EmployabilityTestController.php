@@ -6,6 +6,7 @@ use App\Models\EmployabilityTest;
 use App\Models\EmployabilityTestAttempt;
 use App\Models\EmployabilityQuestion;
 use App\Models\EmployabilityAnswer;
+use App\Models\Lead;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
@@ -33,21 +34,27 @@ class EmployabilityTestController extends Controller
             $test = EmployabilityTest::where('slug', $slug)->where('status', 'active')->firstOrFail();
 
             $request->validate([
-                'candidate_name'  => 'required|string|max:255',
-                'candidate_phone' => 'required|string|max:20',
+                'candidate_name'  => 'nullable|string|max:255',
+                'candidate_phone' => 'nullable|string|max:20',
                 'candidate_email' => 'nullable|email|max:255',
             ]);
+
+            $candidateName = trim((string) $request->input('candidate_name'));
+            if ($candidateName === '') {
+                $candidateName = auth()->check() ? (auth()->user()->name ?? 'Candidate') : 'Candidate';
+            }
 
             $candidateEmail = $request->input('candidate_email');
             if (empty($candidateEmail)) {
                 $candidateEmail = auth()->check() ? (auth()->user()->email ?? '') : '';
             }
+            $candidatePhone = $request->input('candidate_phone');
 
             $attempt = EmployabilityTestAttempt::create([
                 'employability_test_id' => $test->id,
-                'candidate_name'        => $request->candidate_name,
+                'candidate_name'        => $candidateName,
                 'candidate_email'       => $candidateEmail,
-                'candidate_phone'       => $request->candidate_phone,
+                'candidate_phone'       => $candidatePhone ?: null,
                 'user_id'               => auth()->check() ? auth()->id() : null,
                 'start_time'            => Carbon::now(),
                 'status'                => 'in_progress',
@@ -166,11 +173,144 @@ class EmployabilityTestController extends Controller
 
     public function result($slug, $attemptId)
     {
+        $test = EmployabilityTest::with('questionSets')->where('slug', $slug)->firstOrFail();
+        $attempt = EmployabilityTestAttempt::where('id', $attemptId)
+            ->where('employability_test_id', $test->id)
+            ->firstOrFail();
+
+        $questions = EmployabilityQuestion::where('employability_test_id', $test->id)
+            ->with(['questionSet', 'answers'])
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        $answersData = is_array($attempt->answers_data) ? $attempt->answers_data : [];
+        $correctCount = 0;
+        $wrongCount = 0;
+        $unansweredCount = 0;
+        $setStats = [];
+        $wrongItems = [];
+        $skippedItems = [];
+
+        foreach ($test->questionSets as $set) {
+            $setStats[$set->id] = [
+                'title' => $set->title,
+                'earned' => 0.0,
+                'possible' => 0.0,
+                'correct' => 0,
+                'total' => 0,
+            ];
+        }
+
+        foreach ($questions as $q) {
+            $entry = $answersData[$q->id] ?? null;
+            $qMarks = (float) $q->marks;
+            $earned = is_array($entry) && isset($entry['earned_marks']) ? (float) $entry['earned_marks'] : 0.0;
+            $isCorrect = is_array($entry) && !empty($entry['is_correct']);
+            $selectedId = is_array($entry) ? ($entry['selected_option_id'] ?? null) : null;
+
+            if ($q->question_type === 'mcq') {
+                if ($isCorrect) {
+                    $correctCount++;
+                } elseif (empty($selectedId)) {
+                    $unansweredCount++;
+                    $skippedItems[] = [
+                        'question' => $q->question,
+                        'section' => $q->questionSet ? $q->questionSet->title : $test->title,
+                        'explanation' => $q->explanation,
+                        'status' => 'Skipped',
+                    ];
+                } else {
+                    $wrongCount++;
+                    $wrongItems[] = [
+                        'question' => $q->question,
+                        'section' => $q->questionSet ? $q->questionSet->title : $test->title,
+                        'explanation' => $q->explanation,
+                        'status' => 'Needs Practice',
+                    ];
+                }
+            }
+
+            if ($q->question_set_id && isset($setStats[$q->question_set_id])) {
+                $setStats[$q->question_set_id]['total']++;
+                $setStats[$q->question_set_id]['possible'] += $qMarks;
+                $setStats[$q->question_set_id]['earned'] += max(0, $earned);
+                if ($isCorrect) {
+                    $setStats[$q->question_set_id]['correct']++;
+                }
+            }
+        }
+
+        $sectionBreakdown = collect($setStats)->filter(fn ($s) => $s['total'] > 0)->map(function ($s) {
+            $pct = $s['possible'] > 0 ? round(($s['earned'] / $s['possible']) * 100) : 0;
+            $s['percent'] = $pct;
+            $s['earned_clean'] = (float) $s['earned'];
+            $s['possible_clean'] = (float) $s['possible'];
+            $s['standard'] = $pct >= 80 ? 'At ICA' : ($pct >= 50 ? 'Developing' : 'Focus Area');
+            $s['is_weak'] = $pct < 80;
+            return $s;
+        })->values();
+
+        $weakQuestions = collect(array_merge($wrongItems, $skippedItems))->take(4)->values();
+        $candidateCity = is_array($answersData['_meta'] ?? null) ? ($answersData['_meta']['city'] ?? '') : '';
+        $hasContactDetails = !empty($attempt->candidate_email) && !empty($attempt->candidate_phone) && !empty($candidateCity);
+
+        return view('employability.result', compact(
+            'test',
+            'attempt',
+            'questions',
+            'correctCount',
+            'wrongCount',
+            'unansweredCount',
+            'sectionBreakdown',
+            'weakQuestions',
+            'candidateCity',
+            'hasContactDetails'
+        ));
+    }
+
+    public function saveReportLead(Request $request, $slug, $attemptId)
+    {
         $test = EmployabilityTest::where('slug', $slug)->firstOrFail();
         $attempt = EmployabilityTestAttempt::where('id', $attemptId)
             ->where('employability_test_id', $test->id)
             ->firstOrFail();
 
-        return view('employability.result', compact('test', 'attempt'));
+        $validated = $request->validate([
+            'candidate_email' => 'required|email|max:255',
+            'candidate_phone' => 'required|string|max:20',
+            'candidate_city'  => 'required|string|max:120',
+        ]);
+
+        $answersData = is_array($attempt->answers_data) ? $attempt->answers_data : [];
+        $answersData['_meta'] = array_merge($answersData['_meta'] ?? [], [
+            'city' => trim($validated['candidate_city']),
+            'report_unlocked_at' => Carbon::now()->toDateTimeString(),
+        ]);
+
+        $attempt->update([
+            'candidate_email' => trim($validated['candidate_email']),
+            'candidate_phone' => trim($validated['candidate_phone']),
+            'answers_data'    => $answersData,
+        ]);
+
+        try {
+            Lead::create([
+                'name'       => $attempt->candidate_name,
+                'email'      => trim($validated['candidate_email']),
+                'mobile'     => trim($validated['candidate_phone']),
+                'city'       => trim($validated['candidate_city']),
+                'center'     => 'unknown',
+                'pincode'    => '',
+                'role'       => 'b2c',
+                'lead_type'  => 'Employability Test: ' . $test->title,
+                'source_url' => route('employability-test-result', ['slug' => $test->slug, 'attemptId' => $attempt->id]),
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking: attempt record already stores contact details
+        }
+
+        return redirect()
+            ->route('employability-test-result', ['slug' => $test->slug, 'attemptId' => $attempt->id])
+            ->with('report_unlocked', true);
     }
 }

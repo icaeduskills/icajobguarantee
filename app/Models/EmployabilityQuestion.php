@@ -24,8 +24,8 @@ class EmployabilityQuestion extends Model
     ];
 
     protected $casts = [
-        'marks' => 'decimal:2',
-        'negative_marks' => 'decimal:2',
+        'marks' => 'float',
+        'negative_marks' => 'float',
     ];
 
     public function test()

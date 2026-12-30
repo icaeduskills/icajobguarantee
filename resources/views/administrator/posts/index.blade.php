@@ -507,7 +507,6 @@
                                 <small class="text-dark d-block fw-semibold">{{ $formattedDate }}</small>
                                 @if($humanDate)
                                     <small class="text-muted" style="font-size: 11px;">{{ $humanDate }}</small>
-                                    {{$post->created_at}}
                                 @endif
                             </td>
 
