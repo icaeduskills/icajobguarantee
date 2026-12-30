@@ -4,15 +4,10 @@
 		============================================= -->
 	
     <section class="ica-employer-hero">
-
         <div class="container">
-
             <div class="row align-items-center">
-
                 <!-- LEFT CONTENT -->
-
                 <div class="col-lg-7">
-
                         <div class="hero-content">
                             <div class="inner-banner-breadcrumb" >
                                 <span class="breadcrumbElement"> 
@@ -25,64 +20,31 @@
                                     {{(isset($contentMain))?$contentMain->name:"Default Page" }}
                                 </span>
                             </div>
-
-                        <h1 class="hero-title">Where India's employers find <span>job-ready talent.</span></h1>
-
-                        <p class="hero-description">For {{ $foundationAge }} years, companies across accounting, finance, banking and IT have built their teams with ICA-trained professionals. Here is what recruiters, employers and our alumni say about hiring from ICA Edu Skills.</p>
-
+                        <h1 class="hero-title">What Employers Say About <span>Hiring From ICA</span></h1>
+                        <p class="hero-description">Companies in accounts, finance, banking, and IT hire people trained at ICA Edu Skills. Here, you can listen to these employers and meet some of our students who now work in good companies.</p>
                         <div class="hero-buttons">
-
                             <a href="#partner" class="hero-btn hero-btn-primary">
-                                Partner With ICA
+                                Partner With ICA Edu Skills
                                 <i class="fa fa-arrow-right"></i>
                             </a>
-
                             <a href="#stories" class="hero-btn hero-btn-outline">
                                 See Success Stories
                                 <i class="fa fa-arrow-right"></i>
                             </a>
-
                         </div>
-
                     </div>
-
                 </div>
-
                 <!-- RIGHT IMAGE -->
-
                 <div class="col-lg-5">
-
                     <div class="hero-image-area">
-
                         <div class="image-accent"></div>
-
                         <div class="hero-image-frame">
                             <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=85" alt="Professionals working together in an office">
                         </div>
-
-                        <!-- FLOATING INFORMATION -->
-
-                        <div class="floating-label">
-
-                            <div class="floating-icon">
-                                <i class="ri-user-follow-fill"></i>
-                            </div>
-
-                            <div>
-                                <strong>Trusted by Employers</strong>
-                                <small>Building careers for 28 years</small>
-                            </div>
-
-                        </div>
-
                     </div>
-
                 </div>
-
             </div>
-
         </div>
-
     </section>
 
 
@@ -91,36 +53,24 @@
             <div class="stats-main">
                 <div class="stats-grid">
                     <div class="stats-item">
-                        <div class="stats-icon">
-                            <i class="ri-user-star-fill"></i>
-                        </div>
                         <div class="stats-number">70K+</div>
                         <div class="stats-label">
                             Registered Employers
                         </div>
                     </div>
                     <div class="stats-item">
-                        <div class="stats-icon">
-                            <i class="ri-building-fill"></i>
-                        </div>
                         <div class="stats-number">30</div>
                         <div class="stats-label">
                             Placement Offices
                         </div>
                     </div>
                     <div class="stats-item">
-                        <div class="stats-icon">
-                            <i class="ri-building-4-fill"></i>
-                        </div>
                         <div class="stats-number">100+</div>
                         <div class="stats-label">
                             Centres Pan-India
                         </div>
                     </div>
                     <div class="stats-item">
-                        <div class="stats-icon">
-                            <i class="ri-graduation-cap-fill"></i>
-                        </div>
                         <div class="stats-number">600K+</div>
                         <div class="stats-label">
                             Students Trained
@@ -130,6 +80,123 @@
             </div>
         </div>
     </section>
+
+
+
+    <section class="ica-employer-video-section-wrapper">
+
+        <div class="container">
+
+            <!-- Section Heading -->
+            <div class="ica-video-heading text-center">
+                <span class="ica-video-subtitle">OUR VIDEO GALLERY</span>
+                <h2>Hear What Employers Say About ICA</h2>
+                <p>Discover how ICA connects skilled students with leading employers and builds successful career opportunities.</p>
+            </div>
+
+            <!-- Video Gallery -->
+            <div class="row g-4 ica-video-gallery">
+                <div class="col-lg-4 col-md-6">
+                    <div class="ica-video-card">
+                        <a href="https://www.youtube.com/watch?v=NOPvm5Cv7wk" class="ica-video-popup">
+                            <div class="ica-video-thumbnail">
+                                <img src="https://img.youtube.com/vi/NOPvm5Cv7wk/hqdefault.jpg" alt="ICA Employer Testimonial Video" loading="lazy">
+                                <span class="ica-video-play">
+                                    <i class="fas fa-play"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="ica-video-card">
+                        <a href="https://www.youtube.com/watch?v=VVM0OMckY0g" class="ica-video-popup">
+                            <div class="ica-video-thumbnail">
+                                <img src="https://img.youtube.com/vi/VVM0OMckY0g/hqdefault.jpg" alt="Employer Testimonial Video 2">
+                                <span class="ica-video-play">
+                                    <i class="fas fa-play"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="ica-video-card">
+                        <a href="https://www.youtube.com/watch?v=M-Yb5EUahss" class="ica-video-popup">
+                            <div class="ica-video-thumbnail">
+                                <img src="https://img.youtube.com/vi/M-Yb5EUahss/hqdefault.jpg" alt="Employer Testimonial Video 3">
+                                <span class="ica-video-play">
+                                    <i class="fas fa-play"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="ica-video-card">
+                        <a href="https://www.youtube.com/watch?v=1mjMI84xCyA" class="ica-video-popup">
+                            <div class="ica-video-thumbnail">
+                                <img src="https://img.youtube.com/vi/1mjMI84xCyA/hqdefault.jpg" alt="Employer Testimonial Video 4">
+                                <span class="ica-video-play">
+                                    <i class="fas fa-play"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="ica-video-card">
+                        <a href="https://www.youtube.com/watch?v=VKlkJ_w7J9Y" class="ica-video-popup">
+                            <div class="ica-video-thumbnail">
+                                <img src="https://img.youtube.com/vi/VKlkJ_w7J9Y/hqdefault.jpg"
+                                    alt="Employer Testimonial Video 7">
+                                <span class="ica-video-play">
+                                    <i class="fas fa-play"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6">
+                    <div class="ica-video-card">
+                        <a href="https://www.youtube.com/watch?v=n0FVoBmajpo" class="ica-video-popup">
+                            <div class="ica-video-thumbnail">
+                                <img src="https://img.youtube.com/vi/n0FVoBmajpo/hqdefault.jpg" alt="Employer Testimonial Video 6">
+                                <span class="ica-video-play">
+                                    <i class="fas fa-play"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ica-video-bottom text-center">
+                <a href="https://www.youtube.com/playlist?list=PLV2UDRlVBMIrVaR_8Tr-bsH5qjp9gKunr"
+                target="_blank" rel="noopener">
+                    Explore More Videos
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+
+
+
+
+
+
+
+
+
+
+
 	
 
 
@@ -259,11 +326,9 @@
 
 
 
-<section class="section-recruiters-wrapper" id="recruiters">
+<!-- <section class="section-recruiters-wrapper" id="recruiters">
 
     <div class="recruiters-container">
-
-        <!-- Section Heading -->
 
         <div class="recruiters-section-head">
 
@@ -286,15 +351,10 @@
         </div>
 
 
-        <!-- Recruiter Testimonials -->
+       
 
         <div class="recruiters-grid">
-
-
-            <!-- Recruiter 01 -->
-
             <article class="recruiters-card">
-
                 <span class="recruiters-draft-tag">
                     Awaiting verified quote
                 </span>
@@ -330,9 +390,6 @@
 
             </article>
 
-
-            <!-- Recruiter 02 -->
-
             <article class="recruiters-card">
 
                 <span class="recruiters-draft-tag">
@@ -351,11 +408,7 @@
                 <div class="recruiters-profile">
 
                     <div class="recruiters-avatar" aria-hidden="true">
-
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4 0-9 2-9 6v2h18v-2c0-4-5-6-9-6Z"/>
-                        </svg>
-
+                        <img src="https://placehold.co/100x100" alt="" class="img-fluid">
                     </div>
 
                     <div>
@@ -372,9 +425,6 @@
 
             </article>
 
-
-            <!-- Recruiter 03 -->
-
             <article class="recruiters-card">
 
                 <span class="recruiters-draft-tag">
@@ -393,11 +443,7 @@
                 <div class="recruiters-profile">
 
                     <div class="recruiters-avatar" aria-hidden="true">
-
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4 0-9 2-9 6v2h18v-2c0-4-5-6-9-6Z"/>
-                        </svg>
-
+                        <img src="https://placehold.co/100x100" alt="" class="img-fluid">
                     </div>
 
                     <div>
@@ -419,179 +465,457 @@
 
     </div>
 
-</section>
+</section> -->
 
 
 
 
-<section class="section-performance-wrapper">
-    <div class="performance-container">
+
+
+
+
+
+
+
+
+
+<section class="ica-comparison-section">
+
+    <div class="ica-comparison-container">
 
         <!-- Section Heading -->
-        <div class="performance-header">
-            <div class="performance-heading">
-                <span class="performance-eyebrow">THE ICA DIFFERENCE</span>
-                <h2>Why ICA talent performs <span>from day one.</span></h2>
-            </div>
+        <div class="ica-comparison-heading">
 
-            <div class="performance-intro">
-                <p>
-                    ICA training is built around practical, software-led,
-                    interview-ready learning, so graduates arrive prepared
-                    for real workplace demands.
-                </p>
-            </div>
+            <span class="ica-comparison-tag">
+                <span></span> THE ICA DIFFERENCE
+            </span>
+
+            <h2>
+                Why ICA talent performs
+                <span>from day one.</span>
+            </h2>
+
+            <p>
+                ICA training is built around practical, software-led,
+                interview-ready learning, so graduates arrive prepared
+                for real workplace demands.
+            </p>
+
         </div>
 
-        <!-- Performance Highlight -->
-        <div class="performance-highlight">
-            <div class="highlight-content">
-                <span class="highlight-label">OUR TRAINING APPROACH</span>
-                <h3>Learn by doing.<br>Perform with confidence.</h3>
-                <p>
-                    Practical knowledge, industry software exposure and
-                    workplace preparation come together in one learning journey.
-                </p>
+
+        <!-- Training Highlight -->
+        <div class="ica-training-highlight">
+
+            <div class="ica-highlight-content">
+
+                <span class="ica-highlight-label">
+                    <i class="fas fa-graduation-cap"></i>
+                    OUR TRAINING APPROACH
+                </span>
+
+                <div class="ica-highlight-number">
+                    90<span>%</span>
+                </div>
+
+                <h3>Practical learning. Real workplace skills.</h3>
+
+                <p>At ICA Edu Skills, students practise on software built by our own team. These are practice replicas of accounting software such as Tally, and of govt portals for GST, TDS, ESI, ITR and more. They look and work like the real ones. Students can do the same task many times, make mistakes, and learn from them. So when they join your team, the work is not new to them.</p>
+
+                <div class="ica-highlight-points">
+
+                    <span>
+                        <i class="fas fa-check-circle"></i>
+                        Project-led learning
+                    </span>
+
+                    <span>
+                        <i class="fas fa-check-circle"></i>
+                        Workplace focused
+                    </span>
+
+                </div>
+
             </div>
 
-            <div class="highlight-stat">
-                <strong>90<span>%</span></strong>
-                <span>Practical, hands-on training</span>
+            <div class="ica-highlight-icon">
+                <i class="ri-macbook-line"></i>
             </div>
 
-            <div class="highlight-decoration">ICA</div>
         </div>
+
 
         <!-- Comparison Table -->
-        <div class="performance-table">
+        <div class="ica-table-wrapper">
 
-            <div class="comparison-table-header">
-                <div class="comparison-title">
-                    <span>01 / COMPARISON</span>
-                    <h3>Training that makes a difference</h3>
+            <div class="ica-table-heading">
+
+                <div>
+                    <span class="ica-table-subtitle">
+                        A CLOSER LOOK
+                    </span>
+
+                    <h3>How ICA candidates stand apart</h3>
                 </div>
 
-                <div class="comparison-columns">
-                    <span>ICA Candidate</span>
-                    <span>Typical Fresher</span>
-                </div>
+                <span class="ica-table-note">
+                    <i class="fas fa-chart-line"></i>
+                    Training comparison
+                </span>
+
             </div>
 
-            <div class="comparison-row">
-                <div class="comparison-feature">
-                    <span class="feature-number">01</span>
-                    <div>
-                        <h4>Hands-on training</h4>
-                        <p>Learning through practical application</p>
-                    </div>
-                </div>
-                <div class="comparison-value ica-value">
-                    <i class="ri-check-line"></i>
-                    <span>90% practical, project-led</span>
-                </div>
-                <div class="comparison-value typical-value">
-                    <i class="ri-check-line"></i>
-                    <span>Largely theory-based</span>
-                </div>
-            </div>
 
-            <div class="comparison-row">
-                <div class="comparison-feature">
-                    <span class="feature-number">02</span>
-                    <div>
-                        <h4>Industry software</h4>
-                        <p>Exposure to workplace tools</p>
-                    </div>
-                </div>
-                <div class="comparison-value ica-value">
-                    <i class="ri-check-line"></i>
-                    <span>Tally, GST portal, SAP, Excel, Zoho</span>
-                </div>
-                <div class="comparison-value typical-value">
-                    <i class="ri-check-line"></i>
-                    <span>Limited exposure</span>
-                </div>
-            </div>
+            <div class="ica-responsive-table">
 
-            <div class="comparison-row">
-                <div class="comparison-feature">
-                    <span class="feature-number">03</span>
-                    <div>
-                        <h4>Real-world simulation</h4>
-                        <p>Practice with real-world workflows</p>
-                    </div>
-                </div>
-                <div class="comparison-value ica-value">
-                    <i class="ri-check-line"></i>
-                    <span>Live practical labs on real portals</span>
-                </div>
-                <div class="comparison-value typical-value">
-                    <i class="ri-check-line"></i>
-                    <span>Rarely available</span>
-                </div>
-            </div>
+                <table class="ica-comparison-table">
 
-            <div class="comparison-row">
-                <div class="comparison-feature">
-                    <span class="feature-number">04</span>
-                    <div>
-                        <h4>Interview readiness</h4>
-                        <p>Preparation beyond technical skills</p>
-                    </div>
-                </div>
-                <div class="comparison-value ica-value">
-                    <i class="ri-check-line"></i>
-                    <span>Mock interviews and communication module</span>
-                </div>
-                <div class="comparison-value typical-value">
-                    <i class="ri-check-line"></i>
-                    <span>Self-prepared</span>
-                </div>
-            </div>
+                    <thead>
+                        <tr>
 
-            <div class="comparison-row">
-                <div class="comparison-feature">
-                    <span class="feature-number">05</span>
-                    <div>
-                        <h4>Placement support</h4>
-                        <p>Career assistance beyond training</p>
-                    </div>
-                </div>
-                <div class="comparison-value ica-value">
-                    <i class="ri-check-line"></i>
-                    <span>30 offices and lifelong ATJ card</span>
-                </div>
-                <div class="comparison-value typical-value">
-                    <i class="ri-check-line"></i>
-                    <span>Individual job search</span>
-                </div>
+                            <th class="ica-feature-column">
+                                What to look for
+                            </th>
+
+                            <th class="ica-candidate-column">
+                                <span class="ica-column-icon">
+                                    <i class="ri-award-fill"></i>
+                                </span>
+                                ICA Edu Skill student
+                            </th>
+
+                            <th class="ica-typical-column">
+                                <span class="ica-column-icon">
+                                    <i class="fas fa-user"></i>
+                                </span>
+                                Most freshers
+                            </th>
+
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        <!-- 01 -->
+                        <tr>
+
+                            <td class="ica-feature-cell">
+
+                                <div class="ica-feature-info">
+
+                                    <span class="ica-feature-number">
+                                        01
+                                    </span>
+
+                                    <div>
+                                        <strong>Practical training</strong>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td class="ica-candidate-cell">
+
+                                <span class="ica-mobile-label">
+                                    ICA CANDIDATE
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>
+                                        90% practical, with projects
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                            <td class="ica-typical-cell">
+
+                                <span class="ica-mobile-label">
+                                    TYPICAL FRESHER
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-minus-circle"></i>
+                                    <strong>
+                                        Mostly theory
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+
+                        <!-- 02 -->
+                        <tr>
+
+                            <td class="ica-feature-cell">
+
+                                <div class="ica-feature-info">
+
+                                    <span class="ica-feature-number">
+                                        02
+                                    </span>
+
+                                    <div>
+                                        <strong>Office software</strong>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td class="ica-candidate-cell">
+
+                                <span class="ica-mobile-label">
+                                    ICA CANDIDATE
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>
+                                        Tally, GST portal, SAP, Excel and Zoho
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                            <td class="ica-typical-cell">
+
+                                <span class="ica-mobile-label">
+                                    TYPICAL FRESHER
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-minus-circle"></i>
+                                    <strong>
+                                        Little practice
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+
+                        <!-- 03 -->
+                        <tr>
+
+                            <td class="ica-feature-cell">
+
+                                <div class="ica-feature-info">
+
+                                    <span class="ica-feature-number">
+                                        03
+                                    </span>
+
+                                    <div>
+                                        <strong>Practice on real work</strong>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td class="ica-candidate-cell">
+
+                                <span class="ica-mobile-label">
+                                    ICA CANDIDATE
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>
+                                        Practice on our own replicas of Tally and the GST, TDS, ESI and ITR portals
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                            <td class="ica-typical-cell">
+
+                                <span class="ica-mobile-label">
+                                    TYPICAL FRESHER
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-minus-circle"></i>
+                                    <strong>
+                                        Rarely get this
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+
+                        <!-- 04 -->
+                        <tr>
+
+                            <td class="ica-feature-cell">
+
+                                <div class="ica-feature-info">
+
+                                    <span class="ica-feature-number">
+                                        04
+                                    </span>
+
+                                    <div>
+                                        <strong>Interview practice</strong>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td class="ica-candidate-cell">
+
+                                <span class="ica-mobile-label">
+                                    ICA CANDIDATE
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>
+                                        Mock interviews and communication classes
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                            <td class="ica-typical-cell">
+
+                                <span class="ica-mobile-label">
+                                    TYPICAL FRESHER
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-minus-circle"></i>
+                                    <strong>
+                                        Prepare on their own
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+
+                        <!-- 05 -->
+                        <tr>
+
+                            <td class="ica-feature-cell">
+
+                                <div class="ica-feature-info">
+
+                                    <span class="ica-feature-number">
+                                        05
+                                    </span>
+
+                                    <div>
+                                        <strong>Help with jobs</strong>
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <td class="ica-candidate-cell">
+
+                                <span class="ica-mobile-label">
+                                    ICA CANDIDATE
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>
+                                        30+ placement offices and ATJ card
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                            <td class="ica-typical-cell">
+
+                                <span class="ica-mobile-label">
+                                    TYPICAL FRESHER
+                                </span>
+
+                                <div class="ica-cell-content">
+                                    <i class="fas fa-minus-circle"></i>
+                                    <strong>
+                                        Search on their own
+                                    </strong>
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
             </div>
 
         </div>
 
-        <!-- Bottom Statistics -->
-        <div class="performance-stats">
-            <div class="performance-stat-item">
-                <strong>90%</strong>
-                <span>Practical, hands-on training</span>
+
+        <!-- Statistics -->
+        <div class="ica-comparison-stats">
+
+            <div class="ica-stat-item">
+
+                <div class="ica-stat-icon">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+
+                <div class="ica-stat-content">
+                    <strong>90%</strong>
+                    <p>Practical, hands-on training</p>
+                </div>
+
             </div>
 
-            <div class="performance-stat-item">
-                <strong>00%</strong>
-                <span>Graduates placed within target window</span>
-                <small>Replace with verified data</small>
+
+            <div class="ica-stat-item">
+
+                <div class="ica-stat-icon">
+                    <i class="ri-user-follow-fill"></i>
+                </div>
+
+                <div class="ica-stat-content">
+                    <strong>00%</strong>
+                    <p>Graduates placed within target window</p>
+                    <small>Replace with verified data</small>
+                </div>
+
             </div>
 
-            <div class="performance-stat-item">
-                <strong>00</strong>
-                <span>Average recruiter satisfaction score</span>
-                <small>Replace with verified data</small>
+
+            <div class="ica-stat-item">
+
+                <div class="ica-stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+
+                <div class="ica-stat-content">
+                    <strong>00</strong>
+                    <p>Average recruiter satisfaction score</p>
+                    <small>Replace with verified data</small>
+                </div>
+
             </div>
+
         </div>
 
     </div>
-</section>
 
+</section>
 
 
 
