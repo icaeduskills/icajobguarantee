@@ -555,7 +555,7 @@
                         A CLOSER LOOK
                     </span>
 
-                    <h3>How ICA candidates stand apart</h3>
+                    <h3>How ICA Edu Skills Candidates Stand Apart</h3>
                 </div>
 
                 <span class="ica-table-note">
@@ -864,55 +864,6 @@
 
         </div>
 
-
-        <!-- Statistics -->
-        <div class="ica-comparison-stats">
-
-            <div class="ica-stat-item">
-
-                <div class="ica-stat-icon">
-                    <i class="fas fa-chart-pie"></i>
-                </div>
-
-                <div class="ica-stat-content">
-                    <strong>90%</strong>
-                    <p>Practical, hands-on training</p>
-                </div>
-
-            </div>
-
-
-            <div class="ica-stat-item">
-
-                <div class="ica-stat-icon">
-                    <i class="ri-user-follow-fill"></i>
-                </div>
-
-                <div class="ica-stat-content">
-                    <strong>00%</strong>
-                    <p>Graduates placed within target window</p>
-                    <small>Replace with verified data</small>
-                </div>
-
-            </div>
-
-
-            <div class="ica-stat-item">
-
-                <div class="ica-stat-icon">
-                    <i class="fas fa-star"></i>
-                </div>
-
-                <div class="ica-stat-content">
-                    <strong>00</strong>
-                    <p>Average recruiter satisfaction score</p>
-                    <small>Replace with verified data</small>
-                </div>
-
-            </div>
-
-        </div>
-
     </div>
 
 </section>
@@ -920,10 +871,8 @@
 
 
 
-<section class="ica-career-stories-wrapper" id="stories">
+<!-- <section class="ica-career-stories-wrapper" id="stories">
     <div class="career-stories-container">
-
-        <!-- Section Heading -->
         <div class="career-stories-heading">
             <div class="career-heading-content">
                 <span class="career-eyebrow">CAREERS LAUNCHED</span>
@@ -933,12 +882,8 @@
                     A few of them, in their own words.
                 </p>
             </div>
-        </div>
-
-        <!-- Student Stories -->
+        </div>        
         <div class="career-stories-grid">
-
-            <!-- Story 1 -->
             <article class="career-story-card">
                 <div class="career-card-top">
                     <div class="career-student-profile">
@@ -969,8 +914,7 @@
                     <span class="career-story-index">01</span>
                 </div>
             </article>
-
-            <!-- Story 2 -->
+            
             <article class="career-story-card">
                 <div class="career-card-top">
                     <div class="career-student-profile">
@@ -1001,8 +945,7 @@
                     <span class="career-story-index">02</span>
                 </div>
             </article>
-
-            <!-- Story 3 -->
+            
             <article class="career-story-card">
                 <div class="career-card-top">
                     <div class="career-student-profile">
@@ -1033,8 +976,7 @@
                     <span class="career-story-index">03</span>
                 </div>
             </article>
-
-            <!-- Story 4 -->
+            
             <article class="career-story-card">
                 <div class="career-card-top">
                     <div class="career-student-profile">
@@ -1066,7 +1008,7 @@
                 </div>
             </article>
 
-            <!-- Story 5 -->
+            
             <article class="career-story-card">
                 <div class="career-card-top">
                     <div class="career-student-profile">
@@ -1097,7 +1039,7 @@
                 </div>
             </article>
 
-            <!-- Story 6 -->
+            
             <article class="career-story-card">
                 <div class="career-card-top">
                     <div class="career-student-profile">
@@ -1131,7 +1073,7 @@
 
         </div>
 
-        <!-- Bottom CTA -->
+        
         <div class="career-stories-bottom">
             <p>Your career journey could be the next success story.</p>
             <a href="#contact" class="career-stories-btn">
@@ -1140,7 +1082,7 @@
         </div>
 
     </div>
-</section>
+</section> -->
 
 
 

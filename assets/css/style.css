@@ -35799,9 +35799,8 @@ ul.module-tab li:after {
 .ica-employer-video-section-wrapper {
     position: relative;
     padding: 85px 0;
-    background: #fff;
+    background: #ececff;
     overflow: hidden;
-    font-family: Arial, sans-serif;
 }
 
 /* SECTION HEADING */
@@ -36091,7 +36090,6 @@ ul.module-tab li:after {
 .ica-comparison-section {
     padding: 85px 0;
     background: #f5f6fb;
-    font-family: Arial, sans-serif;
     overflow: hidden;
 }
 
@@ -36303,9 +36301,8 @@ ul.module-tab li:after {
 .ica-table-subtitle {
     display: block;
     color: #3e4095;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1.7px;
+    font-size: 15px;
+    font-weight: 600;
     margin-bottom: 9px;
 }
 
@@ -36324,7 +36321,7 @@ ul.module-tab li:after {
     color: #3e4095;
     background: #f0f0ff;
     border-radius: 5px;
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -36354,9 +36351,8 @@ ul.module-tab li:after {
 .ica-comparison-table thead th {
     padding: 19px 20px;
     text-align: left;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
+    font-size: 18px;
+    font-weight: 600;
     vertical-align: middle;
 }
 
@@ -36439,15 +36435,15 @@ ul.module-tab li:after {
     color: #3e4095;
     background: #eeeeff;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 800;
 }
 
 .ica-feature-info strong {
     display: block;
     color: #242544;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 17px;
+    font-weight: 600;
     margin-bottom: 5px;
 }
 
@@ -36478,7 +36474,7 @@ ul.module-tab li:after {
 
 .ica-cell-content strong {
     color: #34356d;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.6;
 }
