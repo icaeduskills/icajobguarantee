@@ -20,7 +20,7 @@
                                     {{(isset($contentMain))?$contentMain->name:"Default Page" }}
                                 </span>
                             </div>
-                        <h1 class="hero-title">What Employers Say About <span>Hiring From ICA</span></h1>
+                        <h1 class="hero-title">What Employers Say About <span>Hiring From ICA Edu Skills</span></h1>
                         <p class="hero-description">Companies in accounts, finance, banking, and IT hire people trained at ICA Edu Skills. Here, you can listen to these employers and meet some of our students who now work in good companies.</p>
                         <div class="hero-buttons">
                             <a href="#partner" class="hero-btn hero-btn-primary">
@@ -91,7 +91,7 @@
             <div class="ica-video-heading text-center">
                 <span class="ica-video-subtitle">Our Video Gallery</span>
                 <h2>Hear What Employers Say About ICA</h2>
-                <p>Discover how ICA connects skilled students with leading employers and builds successful career opportunities.</p>
+                <p>Discover how ICA Edu Skills connects skilled students with leading employers and builds successful career opportunities.</p>
             </div>
 
             <!-- Video Gallery -->
@@ -213,11 +213,11 @@
             </div>
 
             <h2 class="company-title">
-                Companies that have hired
-                <span>ICA talent</span>
+                Companies that have hired from
+                <span>ICA Edu Skills</span>
             </h2>
 
-            <p class="company-description">From global consulting firms and banks to fast-growing Indian enterprises, ICA graduates contribute across accounts, finance, taxation and ERP roles.</p>
+            <p class="company-description">From global consulting firms and banks to fast-growing Indian enterprises, ICA Edu Skills graduates contribute across accounts, finance, taxation and ERP roles.</p>
 
         </div>
 
@@ -447,15 +447,15 @@
         <!-- Section Heading -->
         <div class="ica-comparison-heading">
 
-            <span class="ica-comparison-tag">The Ica Difference</span>
+            <span class="ica-comparison-tag">The ICA Edu Skills Difference</span>
 
             <h2>
-                Why ICA talent performs
+                Why ICA Edu Skills talent performs
                 <span>from day one.</span>
             </h2>
 
             <p>
-                ICA training is built around practical, software-led,
+                ICA Edu Skills training is built around practical, software-led,
                 interview-ready learning, so graduates arrive prepared
                 for real workplace demands.
             </p>
@@ -578,7 +578,7 @@
                             <td class="ica-candidate-cell">
 
                                 <span class="ica-mobile-label">
-                                    ICA CANDIDATE
+                                    ICA Edu Skills CANDIDATE
                                 </span>
 
                                 <div class="ica-cell-content">
@@ -682,7 +682,7 @@
                             <td class="ica-candidate-cell">
 
                                 <span class="ica-mobile-label">
-                                    ICA CANDIDATE
+                                    ICA Edu Skills CANDIDATE
                                 </span>
 
                                 <div class="ica-cell-content">
@@ -786,7 +786,7 @@
                             <td class="ica-candidate-cell">
 
                                 <span class="ica-mobile-label">
-                                    ICA CANDIDATE
+                                    ICA Edu Skills CANDIDATE
                                 </span>
 
                                 <div class="ica-cell-content">
@@ -860,7 +860,54 @@
     </section>
 
 
-    
+    <section class="ica-placement-section">
+        <div class="ica-placement-container">
+
+            <div class="section-title mb35 headline text-center">
+				<span class="subtitle text-uppercase">Student Placement</span>
+				<h3>Our Alumni <span>Worked At.</span></h3>
+			</div>
+
+            <div class="row">
+                @foreach(getJoinees() as $value)
+                    <div class="col-lg-4 my-2">
+                        <div class="ica-success-card">
+                            <div class="ica-success-card-image">
+                                <img src="{{ url('assets/img/placements/'.strtolower(str_replace(' ','-',$value->name)).'.png') }}" alt="Student {{ $value->name }} placement in {{getCourseById($value->course_id)->name}} in {{ getCenterById($value->center_id)->name }}">
+                            </div>
+                            <div class="ica-success-card-content">
+                                <h3>{{ $value->name }}</h3>
+                                <div class="ica-success-info-item">
+                                    <div class="ica-success-info-icon">
+                                        <i class="ri-briefcase-4-line"></i>
+                                    </div>
+                                    <div class="ica-success-info-text">
+                                        <span>STUDIED FROM</span>
+                                        <p>{{ getCenterById($value->center_id)->name }}</p>
+                                    </div>
+                                </div>
+                                <div class="ica-success-info-item">
+                                    <div class="ica-success-info-icon">
+                                        <i class="ri-building-line"></i>
+                                    </div>
+                                    <div class="ica-success-info-text">
+                                        <span>PLACED AT</span>
+                                        <p>Anywhere Door</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+			<div class="genius-btn mt-5 mb20 gradient-bg text-center text-uppercase ul-li-block bold-font" style="margin: auto;">
+				<a href="https://www.icajobguarantee.com/all-placement-student" target="_blank"> <i class="fas fa-avator" style="color: #fff;"></i>See More Placements</a>
+			</div>
+
+
+        </div>
+    </section>
 
 
 
@@ -1098,12 +1145,12 @@
                 <span>job-ready talent?</span>
             </h2>
 
-            <p class="ica-partner-description">Connect with the ICA placement team to access a pipeline of trained accounting, finance, taxation and ERP professionals, ready to contribute from day one.</p>
+            <p class="ica-partner-description">Connect with the ICA Edu Skills placement team to access a pipeline of trained accounting, finance, taxation and ERP professionals, ready to contribute from day one.</p>
 
             <div class="ica-partner-buttons">
                 <a href="https://www.icajobguarantee.com/contact-us"
                    class="ica-partner-btn ica-btn-primary">
-                    Partner With ICA Edu Skills
+                    Partner With ICA Edu Skills Edu Skills
                     <i class="ri-arrow-right-line"></i>
                 </a>
 

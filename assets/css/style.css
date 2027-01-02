@@ -37299,7 +37299,7 @@ ul.module-tab li:after {
 .ica-partner-cta-wrapper {
     position: relative;
     padding: 85px 20px;
-    background: #ebeaf5;
+    background: #fff;
     overflow: hidden;
 }
 
@@ -38813,14 +38813,7 @@ ul.module-tab li:after {
         }
 
 
-
-
-
-
-
-
-
-.atj-section {
+        .atj-section {
             padding: 70px 0;
             overflow: hidden;
         }
