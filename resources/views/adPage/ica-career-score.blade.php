@@ -1,25 +1,63 @@
 @extends('layouts.main')
 @php
     $employabilityTests = collect();
+    $scopedSetIds = [];
     try {
-        $employabilityTests = \App\Models\EmployabilityTest::where('status', 'active')
-            ->withCount('questions')
-            ->latest()
-            ->get();
+        if (isset($contentMain) && $contentMain instanceof \App\Models\Adspage) {
+            $scopedSetIds = $contentMain->getEmployabilityQuestionSetIds();
+            $employabilityTests = $contentMain->getEmployabilityTestsWithQuestionSets();
+        } else {
+            $employabilityTests = \App\Models\EmployabilityTest::where('status', 'active')
+                ->withCount('questions')
+                ->with(['questionSets' => function ($q) {
+                    $q->withCount('questions')
+                        ->withSum('questions', 'marks')
+                        ->orderBy('sort_order', 'asc');
+                }])
+                ->latest()
+                ->get();
+        }
     } catch (\Throwable $e) {
         $employabilityTests = collect();
     }
 
-    $testsPayload = $employabilityTests->map(function ($t) {
+    $testsPayload = $employabilityTests->map(function ($t) use ($scopedSetIds) {
+        $sets = ($t->questionSets ?? collect())->values();
+        $hasScopedSets = !empty($scopedSetIds) && $sets->isNotEmpty();
+
+        $effectiveQuestionsCount = $hasScopedSets
+            ? (int) $sets->sum(fn ($s) => (int) ($s->questions_count ?? 0))
+            : (int) ($t->questions_count ?? 0);
+
+        $effectiveTotalMarks = $hasScopedSets
+            ? (float) $sets->sum(fn ($s) => (float) ($s->questions_sum_marks ?? 0))
+            : (float) $t->total_marks;
+
+        $effectiveTimeLimit = $hasScopedSets && (int) $sets->sum(fn ($s) => (int) ($s->set_time_limit ?? 0)) > 0
+            ? (int) $sets->sum(fn ($s) => (int) ($s->set_time_limit ?? 0))
+            : (int) $t->total_time_limit;
+
+        $questionSetsPayload = $sets->map(function ($s) {
+            return [
+                'id' => (int) $s->id,
+                'title' => $s->title,
+                'description' => $s->description ?? '',
+                'set_time_limit' => $s->set_time_limit ? (int) $s->set_time_limit : null,
+                'questions_count' => (int) ($s->questions_count ?? 0),
+                'marks' => (float) ($s->questions_sum_marks ?? 0),
+            ];
+        })->values();
+
         return [
-            'id' => $t->id,
+            'id' => (int) $t->id,
             'title' => $t->title,
             'slug' => $t->slug,
             'description' => \Illuminate\Support\Str::limit(strip_tags($t->description ?? ''), 125),
-            'total_marks' => (float) $t->total_marks,
-            'total_time_limit' => (int) $t->total_time_limit,
+            'total_marks' => $effectiveTotalMarks > 0 ? $effectiveTotalMarks : (float) $t->total_marks,
+            'total_time_limit' => $effectiveTimeLimit > 0 ? $effectiveTimeLimit : (int) $t->total_time_limit,
             'pass_marks' => (float) $t->pass_marks,
-            'questions_count' => (int) ($t->questions_count ?? 0),
+            'questions_count' => $effectiveQuestionsCount,
+            'question_sets' => $questionSetsPayload,
             'start_url' => route('employability-test-start', $t->slug),
             'instructions_url' => route('employability-test-instructions', $t->slug),
         ];
@@ -59,7 +97,7 @@
     .ics-hero {
         position: relative;
         overflow: hidden;
-        padding: 30px 0 56px;
+        padding: 30px 0 116px;
         background:
             radial-gradient(circle at 90% 16%, rgba(196, 30, 58, 0.22), transparent 36%),
             radial-gradient(circle at 10% 88%, rgba(227, 167, 47, 0.18), transparent 40%),
@@ -69,7 +107,7 @@
     }
 
     @media (max-width: 991px) {
-        .ics-hero { padding: 30px 0 42px; }
+        .ics-hero { padding: 30px 0 132px; }
     }
 
     .ics-hero p {
@@ -239,35 +277,169 @@
         border-color: #ffd77a;
     }
 
-    /* Catchy Primary CTA Row */
-    .ics-cta-row {
+    /* Hero Question Sets Strip */
+    .ics-hero-sets-wrap {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        padding: 11px 13px;
+        margin-bottom: 18px;
+    }
+
+    .ics-hero-sets-head {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .ics-hero-sets-label {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.45px;
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .ics-hero-sets-summary {
+        font-size: 11px;
+        font-weight: 700;
+        color: #ffd77a;
+    }
+
+    .ics-hero-sets-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .ics-hero-set-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+
+    .ics-hero-set-btn:hover {
+        border-color: #ffd77a;
+    }
+
+    .ics-hero-set-btn.active {
+        background: #ffffff;
+        color: var(--ics-navy);
+        border-color: #ffffff;
+    }
+
+    .ics-hero-set-meta {
+        font-size: 11px;
+        font-weight: 600;
+        opacity: 0.82;
+    }
+
+    /* Sticky Bottom Screen CTA Bar (replaces inline banner CTA) */
+    .ics-sticky-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 9995;
+        background: rgba(9, 25, 54, 0.94);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 -10px 30px rgba(9, 25, 54, 0.38);
+        padding: 12px 0;
+        color: #ffffff;
+        font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .ics-sticky-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
         gap: 12px;
-        margin-bottom: 22px;
+    }
+
+    .ics-sticky-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .ics-sticky-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 215, 122, 0.14);
+        border: 1px solid rgba(255, 215, 122, 0.38);
+        color: #ffd77a;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+
+    .ics-sticky-track {
+        font-size: 14px;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 440px;
+    }
+
+    .ics-sticky-sub {
+        font-size: 12px;
+        color: rgba(235, 242, 255, 0.8);
+        line-height: 1.3;
+    }
+
+    .ics-sticky-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
     }
 
     .ics-cta-primary {
         position: relative;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 10px;
         background: linear-gradient(135deg, var(--ics-crimson) 0%, #e02445 100%);
         color: #ffffff !important;
         border: none;
-        padding: 15px 26px;
+        padding: 13px 24px;
         border-radius: 12px;
         font-size: 15px;
         font-weight: 800;
         cursor: pointer;
-        box-shadow: 0 14px 30px -6px rgba(196, 30, 58, 0.62);
+        box-shadow: 0 12px 26px -6px rgba(196, 30, 58, 0.65);
         transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
 
     .ics-cta-primary:hover {
         transform: translateY(-2px);
-        box-shadow: 0 18px 36px -6px rgba(196, 30, 58, 0.78);
+        box-shadow: 0 16px 32px -6px rgba(196, 30, 58, 0.8);
     }
 
     .ics-cta-pill {
@@ -282,11 +454,12 @@
     .ics-cta-secondary {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 7px;
         background: rgba(255, 255, 255, 0.1);
         color: #ffffff !important;
         border: 1px solid rgba(255, 255, 255, 0.26);
-        padding: 14px 18px;
+        padding: 12px 16px;
         border-radius: 12px;
         font-size: 13px;
         font-weight: 700;
@@ -298,6 +471,20 @@
     .ics-cta-secondary:hover {
         background: rgba(255, 255, 255, 0.18);
         color: #ffffff !important;
+    }
+
+    @media (max-width: 991px) {
+        .ics-sticky-badge, .ics-sticky-sub { display: none; }
+        .ics-sticky-track { max-width: 100%; font-size: 13px; }
+    }
+
+    @media (max-width: 767px) {
+        .ics-sticky-bar { padding: 10px 0; }
+        .ics-sticky-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+        .ics-sticky-info { justify-content: center; text-align: center; }
+        .ics-sticky-actions { margin-left: 0; width: 100%; }
+        .ics-sticky-actions .ics-cta-primary { width: 100%; padding: 12px 18px; font-size: 14px; }
+        .ics-sticky-actions .ics-cta-secondary { width: 100%; padding: 10px 14px; }
     }
 
     /* 4-Tile Trust Strip */
@@ -386,24 +573,7 @@
         border: 1px solid #f5d896;
         border-radius: 12px;
         padding: 11px 12px;
-        margin: 10px 0 12px;
-    }
-
-    .ics-card-cta {
-        width: 100%;
-        padding: 12px 14px;
-        border-radius: 10px;
-        border: none;
-        background: var(--ics-navy);
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 800;
-        cursor: pointer;
-        transition: background 0.18s ease;
-    }
-
-    .ics-card-cta:hover {
-        background: #163b75;
+        margin: 10px 0 0;
     }
 
     /* Same-Banner Wizard Card (No separate section, no step indicators) */
@@ -521,10 +691,70 @@
         grid-template-columns: 1fr;
     }
 
+    .ics-test-radio-grid--two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     @media (max-width: 820px) {
         .ics-test-radio-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+    }
+
+    /* Wizard Question Sets Selector */
+    .ics-wiz-sets-wrap {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--ics-border);
+    }
+
+    .ics-wiz-sets-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 7px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ics-navy);
+    }
+
+    .ics-wiz-sets-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .ics-wiz-set-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1.5px solid var(--ics-border);
+        background: #ffffff;
+        color: var(--ics-navy);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+
+    .ics-wiz-set-btn:hover {
+        border-color: #93afd9;
+    }
+
+    .ics-wiz-set-btn.active {
+        border-color: var(--ics-crimson);
+        background: #fff5f6;
+        color: var(--ics-crimson);
+    }
+
+    .ics-wiz-set-desc {
+        margin: 7px 0 0;
+        font-size: 12px;
+        color: var(--ics-muted);
     }
 
     .ics-box-grid-2 {
@@ -802,7 +1032,7 @@
     }
 
     @media print {
-        .custom-header-style, footer, #feedback, .ics-top-strip, .ics-no-print {
+        .custom-header-style, footer, #feedback, .ics-top-strip, .ics-sticky-bar, .ics-no-print {
             display: none !important;
         }
         .ics-hero {
@@ -885,27 +1115,44 @@
                     @endif
                 </div>
 
-                <!-- Catchy CTA Connected to Employability Test Model (Same-Banner Wizard) -->
-                <div class="ics-cta-row">
-                    <button type="button" class="ics-cta-primary" onclick="icsApp.enterWizard('lead')">
-                        <span id="ics-cta-text">Reveal My Employability Score</span>
-                        <span class="ics-cta-pill">FREE · 4 MIN</span>
-                        <i class="fas fa-arrow-right"></i>
-                    </button>
-
-                    @if(!$defaultTest)
-                        <button type="button" class="ics-cta-secondary" onclick="icsApp.enterWizard('quick-preview')">
-                            <i class="fas fa-play-circle"></i>
-                            <span>Try Sample Situations</span>
-                        </button>
-                    @endif
-                </div>
+                @if($employabilityTests->isNotEmpty())
+                    @php
+                        $defaultSets = collect($defaultTest['question_sets'] ?? []);
+                    @endphp
+                    <div id="ics-hero-sets-wrap" class="ics-hero-sets-wrap {{ $defaultSets->isEmpty() ? 'ics-hidden' : '' }}">
+                        <div class="ics-hero-sets-head">
+                            <span class="ics-hero-sets-label">Question Sets Included</span>
+                            <span id="ics-hero-sets-summary" class="ics-hero-sets-summary">
+                                {{ $defaultSets->count() }} {{ \Illuminate\Support\Str::plural('Set', $defaultSets->count()) }} · {{ $defaultTest['questions_count'] }} Qs · {{ $defaultTest['total_time_limit'] }} Mins
+                            </span>
+                        </div>
+                        <div id="ics-hero-sets-row" class="ics-hero-sets-row" role="radiogroup" aria-label="Question Sets">
+                            @if($defaultSets->count() > 1)
+                                <button type="button" class="ics-hero-set-btn active" data-set-id="all" onclick="icsApp.selectSet('all')">
+                                    <span>All {{ $defaultSets->count() }} Sets</span>
+                                    <span class="ics-hero-set-meta">({{ $defaultTest['questions_count'] }} Qs)</span>
+                                </button>
+                            @endif
+                            @foreach($defaultSets as $sIdx => $setItem)
+                                <button
+                                    type="button"
+                                    class="ics-hero-set-btn {{ ($defaultSets->count() === 1 && $sIdx === 0) ? 'active' : '' }}"
+                                    data-set-id="{{ $setItem['id'] }}"
+                                    onclick="icsApp.selectSet({{ $setItem['id'] }})"
+                                >
+                                    <span>{{ $setItem['title'] }}</span>
+                                    <span class="ics-hero-set-meta">({{ $setItem['questions_count'] }} Qs)</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Factual Plan Highlights -->
                 <div class="ics-metrics-grid">
                     <div class="ics-metric-tile">
-                        <strong>20 Situations</strong>
-                        <span>Real work mirror</span>
+                        <strong id="ics-metric-q">{{ $defaultTest ? ($defaultTest['questions_count'] . ' ' . \Illuminate\Support\Str::plural('Question', $defaultTest['questions_count'])) : '20 Situations' }}</strong>
+                        <span id="ics-metric-s">{{ $defaultTest && count($defaultTest['question_sets'] ?? []) ? (count($defaultTest['question_sets']) . ' Question ' . \Illuminate\Support\Str::plural('Set', count($defaultTest['question_sets']))) : 'Real work mirror' }}</span>
                     </div>
                     <div class="ics-metric-tile">
                         <strong>8/10 Standard</strong>
@@ -978,10 +1225,6 @@
                             Recommended: Join the 5-day Compliance workshop (opens with a 15-min practical check on Day 1 to uncover real filing gaps).
                         </p>
                     </div>
-
-                    <button type="button" class="ics-card-cta" onclick="icsApp.enterWizard('lead')">
-                        Connect &amp; Start My Employability Test <i class="fas fa-arrow-right ms-1"></i>
-                    </button>
                 </div>
             </div>
         </div>
@@ -1009,6 +1252,14 @@
             <div id="ics-panel-self">
                 <form id="ics-step-lead" action="{{ $defaultTest['start_url'] ?? '#' }}" method="POST" onsubmit="return icsApp.handleLeadSubmit(event)">
                     @csrf
+                    <input type="hidden" name="adpage_slug" value="{{ isset($contentMain) ? ($contentMain->slug ?? '') : '' }}">
+                    <div id="ics-selected-sets-inputs">
+                        @if($defaultTest && !empty($defaultTest['question_sets']))
+                            @foreach($defaultTest['question_sets'] as $setItem)
+                                <input type="hidden" name="question_set_ids[]" value="{{ $setItem['id'] }}">
+                            @endforeach
+                        @endif
+                    </div>
                     <div class="mb-3">
                         <span class="ics-group-label">Current Status</span>
                         <div class="ics-box-grid-3" role="radiogroup" aria-label="Current Status">
@@ -1042,7 +1293,7 @@
                     @if($employabilityTests->isNotEmpty())
                         <div class="mb-3">
                             <span class="ics-group-label">Select Employability Test</span>
-                            <div id="ics-test-radio-grid" class="ics-test-radio-grid {{ $testsPayload->count() === 1 ? 'ics-test-radio-grid--single' : '' }}" role="radiogroup" aria-label="Select Employability Test">
+                            <div id="ics-test-radio-grid" class="ics-test-radio-grid {{ $testsPayload->count() === 1 ? 'ics-test-radio-grid--single' : ($testsPayload->count() === 2 ? 'ics-test-radio-grid--two' : '') }}" role="radiogroup" aria-label="Select Employability Test">
                                 @foreach($testsPayload as $idx => $testItem)
                                     <label class="ics-radio-card {{ $idx === 0 ? 'active' : '' }}" data-test-slug="{{ $testItem['slug'] }}">
                                         <input
@@ -1055,7 +1306,7 @@
                                         <span class="ics-radio-dot" aria-hidden="true"></span>
                                         <span class="ics-radio-content">
                                             <strong class="ics-radio-title">{{ $testItem['title'] }}</strong>
-                                            <span class="ics-radio-meta">{{ $testItem['total_time_limit'] }} Mins · {{ $testItem['questions_count'] }} Qs · {{ $testItem['total_marks'] }} Marks</span>
+                                            <span class="ics-radio-meta">{{ $testItem['total_time_limit'] }} Mins · {{ $testItem['questions_count'] }} Qs · {{ $testItem['total_marks'] }} Marks{{ !empty($testItem['question_sets']) ? ' · ' . count($testItem['question_sets']) . ' ' . \Illuminate\Support\Str::plural('Set', count($testItem['question_sets'])) : '' }}</span>
                                         </span>
                                     </label>
                                 @endforeach
@@ -1070,6 +1321,38 @@
                                 </span>
                             </div>
                             <p id="ics-live-desc" style="font-size:12px;margin:0;">{{ $defaultTest['description'] ?: 'Assess your practical job-readiness and receive an instant performance score.' }}</p>
+
+                            @php
+                                $wizardDefaultSets = collect($defaultTest['question_sets'] ?? []);
+                            @endphp
+                            <div id="ics-live-sets-wrap" class="ics-wiz-sets-wrap {{ $wizardDefaultSets->isEmpty() ? 'ics-hidden' : '' }}">
+                                <div class="ics-wiz-sets-head">
+                                    <span>Question Sets in this Assessment</span>
+                                    <span id="ics-live-sets-count" style="color:var(--ics-muted);font-weight:600;">
+                                        {{ $wizardDefaultSets->count() }} {{ \Illuminate\Support\Str::plural('Set', $wizardDefaultSets->count()) }}
+                                    </span>
+                                </div>
+                                <div id="ics-wizard-sets-row" class="ics-wiz-sets-row" role="radiogroup" aria-label="Select Question Set">
+                                    @if($wizardDefaultSets->count() > 1)
+                                        <button type="button" class="ics-wiz-set-btn active" data-set-id="all" onclick="icsApp.selectSet('all')">
+                                            All {{ $wizardDefaultSets->count() }} Sets ({{ $defaultTest['questions_count'] }} Qs)
+                                        </button>
+                                    @endif
+                                    @foreach($wizardDefaultSets as $sIdx => $setItem)
+                                        <button
+                                            type="button"
+                                            class="ics-wiz-set-btn {{ ($wizardDefaultSets->count() === 1 && $sIdx === 0) ? 'active' : '' }}"
+                                            data-set-id="{{ $setItem['id'] }}"
+                                            onclick="icsApp.selectSet({{ $setItem['id'] }})"
+                                        >
+                                            {{ $setItem['title'] }} ({{ $setItem['questions_count'] }} Qs)
+                                        </button>
+                                    @endforeach
+                                </div>
+                                <p id="ics-live-set-desc" class="ics-wiz-set-desc {{ $wizardDefaultSets->count() === 1 && !empty($wizardDefaultSets->first()['description']) ? '' : 'ics-hidden' }}">
+                                    {{ $wizardDefaultSets->count() === 1 ? ($wizardDefaultSets->first()['description'] ?? '') : '' }}
+                                </p>
+                            </div>
                         </div>
                     @else
                         <div class="mb-3">
@@ -1263,6 +1546,36 @@
         </div>
     </div>
 </section>
+
+<!-- Sticky Bottom Screen CTA Bar (Connected to Employability Test Wizard) -->
+<div id="ics-sticky-cta" class="ics-sticky-bar ics-no-print" role="region" aria-label="Start Employability Check">
+    <div class="container">
+        <div class="ics-sticky-inner">
+            <div class="ics-sticky-info">
+                <span class="ics-sticky-badge"><span class="ics-pulse"></span> Ready</span>
+                <div style="min-width:0;">
+                    <div id="ics-sticky-track" class="ics-sticky-track">
+                        Working in Accounts or Finance · {{ $defaultTest['title'] ?? 'Tally' }}
+                    </div>
+                    <div class="ics-sticky-sub">20 Situations · Instant Radar Scorecard &amp; Diagnosis PDF</div>
+                </div>
+            </div>
+            <div class="ics-sticky-actions">
+                @if(!$defaultTest)
+                    <button type="button" class="ics-cta-secondary" onclick="icsApp.enterWizard('quick-preview')">
+                        <i class="fas fa-play-circle"></i>
+                        <span>Try Sample Situations</span>
+                    </button>
+                @endif
+                <button type="button" class="ics-cta-primary" onclick="icsApp.enterWizard('lead')">
+                    <span id="ics-cta-text">Reveal My Employability Score</span>
+                    <span class="ics-cta-pill">FREE · 4 MIN</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('script')
@@ -1277,6 +1590,8 @@
         leadSoftware: 'Tally',
         selectedTestSlug: LIVE_TESTS.length ? LIVE_TESTS[0].slug : '',
         selectedTestTitle: LIVE_TESTS.length ? LIVE_TESTS[0].title : '',
+        selectedSetId: 'all',
+        selectedSetTitle: '',
         salaryIdx: 1,
         incrementIdx: 0,
         interviewsIdx: 0,
@@ -1435,23 +1750,164 @@
         }).join(' ');
     }
 
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     function getSelectedLiveTest() {
         if (!LIVE_TESTS.length) return null;
         return LIVE_TESTS.find(t => t.slug === state.selectedTestSlug) || LIVE_TESTS[0];
+    }
+
+    function getActiveSetsForTest(testObj) {
+        const sets = (testObj && Array.isArray(testObj.question_sets)) ? testObj.question_sets : [];
+        if (!sets.length) return [];
+        if (state.selectedSetId !== 'all') {
+            const match = sets.find(s => String(s.id) === String(state.selectedSetId));
+            if (match) return [match];
+        }
+        return sets;
+    }
+
+    function getActiveTrackText() {
+        const base = LIVE_TESTS.length ? (state.selectedTestTitle || state.software) : state.software;
+        if (!LIVE_TESTS.length) return state.leadSoftware || state.software;
+        if (state.selectedSetTitle) return `${base} · ${state.selectedSetTitle}`;
+        return base;
     }
 
     function updateFlowTrackBadge() {
         const flowBadge = document.getElementById('ics-flow-track-badge');
         if (!flowBadge) return;
         const roleLabel = (AUDIENCE_META[state.leadRole] || AUDIENCE_META.working).label;
-        const testOrSw = LIVE_TESTS.length ? (state.selectedTestTitle || state.software) : (state.leadSoftware || state.software);
-        flowBadge.textContent = `${roleLabel} · ${testOrSw}`;
+        flowBadge.textContent = `${roleLabel} · ${getActiveTrackText()}`;
     }
 
-    function syncLiveTestCard(testObj) {
+    function renderQuestionSetControls(testObj) {
+        const sets = (testObj && Array.isArray(testObj.question_sets)) ? testObj.question_sets : [];
+        const heroWrap = document.getElementById('ics-hero-sets-wrap');
+        const heroRow = document.getElementById('ics-hero-sets-row');
+        const wizWrap = document.getElementById('ics-live-sets-wrap');
+        const wizRow = document.getElementById('ics-wizard-sets-row');
+        const wizCount = document.getElementById('ics-live-sets-count');
+
+        const hasSets = sets.length > 0;
+        if (heroWrap) heroWrap.classList.toggle('ics-hidden', !hasSets);
+        if (wizWrap) wizWrap.classList.toggle('ics-hidden', !hasSets);
+
+        if (!hasSets) return;
+
+        const totalQs = sets.reduce((sum, s) => sum + (parseInt(s.questions_count, 10) || 0), 0);
+        const setCountLabel = `${sets.length} ${sets.length === 1 ? 'Set' : 'Sets'}`;
+        if (wizCount) wizCount.textContent = setCountLabel;
+
+        const buildChips = (btnClass, extraMetaSpan) => {
+            let html = '';
+            if (sets.length > 1) {
+                html += `<button type="button" class="${btnClass}" data-set-id="all" onclick="icsApp.selectSet('all')">`;
+                html += extraMetaSpan
+                    ? `<span>All ${sets.length} Sets</span><span class="ics-hero-set-meta">(${totalQs} Qs)</span>`
+                    : `All ${sets.length} Sets (${totalQs} Qs)`;
+                html += `</button>`;
+            }
+            sets.forEach(s => {
+                html += `<button type="button" class="${btnClass}" data-set-id="${s.id}" onclick="icsApp.selectSet(${s.id})">`;
+                html += extraMetaSpan
+                    ? `<span>${escapeHtml(s.title)}</span><span class="ics-hero-set-meta">(${s.questions_count} Qs)</span>`
+                    : `${escapeHtml(s.title)} (${s.questions_count} Qs)`;
+                html += `</button>`;
+            });
+            return html;
+        };
+
+        if (heroRow) heroRow.innerHTML = buildChips('ics-hero-set-btn', true);
+        if (wizRow) wizRow.innerHTML = buildChips('ics-wiz-set-btn', false);
+    }
+
+    function applySetSelection(setId, testObj) {
+        const test = testObj || getSelectedLiveTest();
+        if (!test) return;
+
+        const sets = Array.isArray(test.question_sets) ? test.question_sets : [];
+        if (sets.length === 1) {
+            state.selectedSetId = sets[0].id;
+            state.selectedSetTitle = sets[0].title;
+        } else if (setId !== 'all' && sets.some(s => String(s.id) === String(setId))) {
+            const match = sets.find(s => String(s.id) === String(setId));
+            state.selectedSetId = match.id;
+            state.selectedSetTitle = match.title;
+        } else {
+            state.selectedSetId = 'all';
+            state.selectedSetTitle = '';
+        }
+
+        const activeKey = String(state.selectedSetId);
+        document.querySelectorAll('.ics-hero-set-btn, .ics-wiz-set-btn').forEach(btn => {
+            btn.classList.toggle('active', String(btn.dataset.setId) === activeKey);
+        });
+
+        const activeSets = getActiveSetsForTest(test);
+        const effQs = activeSets.length
+            ? activeSets.reduce((sum, s) => sum + (parseInt(s.questions_count, 10) || 0), 0)
+            : (parseInt(test.questions_count, 10) || 0);
+        const effMarksRaw = activeSets.length
+            ? activeSets.reduce((sum, s) => sum + (parseFloat(s.marks) || 0), 0)
+            : (parseFloat(test.total_marks) || 0);
+        const effMarks = effMarksRaw > 0 ? effMarksRaw : test.total_marks;
+        const sumSetMins = activeSets.reduce((sum, s) => sum + (parseInt(s.set_time_limit, 10) || 0), 0);
+        const effMins = (activeSets.length && sumSetMins > 0) ? sumSetMins : test.total_time_limit;
+
+        const metaEl = document.getElementById('ics-live-meta');
+        if (metaEl) metaEl.textContent = `${effMarks} Marks · ${effMins} Mins · ${effQs} Questions`;
+
+        const heroSummary = document.getElementById('ics-hero-sets-summary');
+        if (heroSummary && sets.length) {
+            const scopeLabel = activeSets.length === 1 && sets.length > 1
+                ? activeSets[0].title
+                : `${activeSets.length} ${activeSets.length === 1 ? 'Set' : 'Sets'}`;
+            heroSummary.textContent = `${scopeLabel} · ${effQs} Qs · ${effMins} Mins`;
+        }
+
+        const metricQ = document.getElementById('ics-metric-q');
+        const metricS = document.getElementById('ics-metric-s');
+        if (metricQ) metricQ.textContent = `${effQs} ${effQs === 1 ? 'Question' : 'Questions'}`;
+        if (metricS) {
+            if (activeSets.length === 1) metricS.textContent = activeSets[0].title;
+            else if (sets.length) metricS.textContent = `${sets.length} Question ${sets.length === 1 ? 'Set' : 'Sets'}`;
+            else metricS.textContent = 'Real work mirror';
+        }
+
+        const setDescEl = document.getElementById('ics-live-set-desc');
+        if (setDescEl) {
+            const singleDesc = activeSets.length === 1 ? (activeSets[0].description || '') : '';
+            setDescEl.textContent = singleDesc;
+            setDescEl.classList.toggle('ics-hidden', !singleDesc);
+        }
+
+        const hiddenInputsWrap = document.getElementById('ics-selected-sets-inputs');
+        if (hiddenInputsWrap) {
+            hiddenInputsWrap.innerHTML = activeSets.map(s => `<input type="hidden" name="question_set_ids[]" value="${s.id}">`).join('');
+        }
+
+        updateFlowTrackBadge();
+        updatePreview();
+    }
+
+    function syncLiveTestCard(testObj, preserveSet) {
         if (!testObj) return;
+        const changedTest = state.selectedTestSlug !== testObj.slug;
         state.selectedTestSlug = testObj.slug;
         state.selectedTestTitle = testObj.title;
+        if (changedTest || !preserveSet) {
+            state.selectedSetId = 'all';
+            state.selectedSetTitle = '';
+        }
+
         const form = document.getElementById('ics-step-lead');
         document.querySelectorAll('.ics-stack-row .ics-stack-btn[data-test-slug]').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.testSlug === testObj.slug);
@@ -1464,15 +1920,14 @@
         });
         if (form) form.action = testObj.start_url;
         const titleEl = document.getElementById('ics-live-title');
-        const metaEl = document.getElementById('ics-live-meta');
         const descEl = document.getElementById('ics-live-desc');
         const linkEl = document.getElementById('ics-live-instructions-link');
         if (titleEl) titleEl.textContent = testObj.title;
-        if (metaEl) metaEl.textContent = `${testObj.total_marks} Marks · ${testObj.total_time_limit} Mins · ${testObj.questions_count} Questions`;
         if (descEl) descEl.textContent = testObj.description || 'Assess your practical job-readiness and receive an instant performance score.';
         if (linkEl) linkEl.href = testObj.instructions_url;
-        updateFlowTrackBadge();
-        updatePreview();
+
+        renderQuestionSetControls(testObj);
+        applySetSelection(state.selectedSetId, testObj);
     }
 
     function updatePreview() {
@@ -1482,9 +1937,11 @@
         const minIdx = scores.indexOf(minVal);
         const weakCount = scores.filter(s => s < 7).length;
         const audLabel = AUDIENCE_META[state.audience].label;
-        const activeTrackLabel = LIVE_TESTS.length ? (state.selectedTestTitle || state.software) : state.software;
+        const activeTrackLabel = LIVE_TESTS.length ? getActiveTrackText() : state.software;
 
         document.getElementById('ics-preview-sub').textContent = `${audLabel} · ${activeTrackLabel}`;
+        const stickyTrack = document.getElementById('ics-sticky-track');
+        if (stickyTrack) stickyTrack.textContent = `${audLabel} · ${activeTrackLabel}`;
         document.getElementById('ics-preview-total').textContent = scores.reduce((a, b) => a + b, 0).toFixed(1);
         document.getElementById('ics-hero-poly').setAttribute('points', scoresToPoints(scores));
 
@@ -1523,7 +1980,12 @@
 
         selectHeroTest(slug) {
             const found = LIVE_TESTS.find(t => t.slug === slug);
-            if (found) syncLiveTestCard(found);
+            if (found) syncLiveTestCard(found, false);
+        },
+
+        selectSet(setId) {
+            const found = getSelectedLiveTest();
+            if (found) applySetSelection(setId, found);
         },
 
         enterWizard(mode) {
@@ -1532,10 +1994,12 @@
             this.updateRange('salary', state.salaryIdx);
             this.updateRange('increment', state.incrementIdx);
             this.updateRange('interviews', state.interviewsIdx);
-            if (LIVE_TESTS.length) syncLiveTestCard(getSelectedLiveTest());
+            if (LIVE_TESTS.length) syncLiveTestCard(getSelectedLiveTest(), true);
 
             document.getElementById('ics-view-hero').classList.add('ics-hidden');
             document.getElementById('ics-view-wizard').classList.remove('ics-hidden');
+            const stickyCta = document.getElementById('ics-sticky-cta');
+            if (stickyCta) stickyCta.classList.add('ics-hidden');
 
             if (mode === 'quick-preview' && !LIVE_TESTS.length) {
                 this.demoFill(true);
@@ -1552,6 +2016,8 @@
         exitWizard() {
             document.getElementById('ics-view-wizard').classList.add('ics-hidden');
             document.getElementById('ics-view-hero').classList.remove('ics-hidden');
+            const stickyCta = document.getElementById('ics-sticky-cta');
+            if (stickyCta) stickyCta.classList.remove('ics-hidden');
             const banner = document.getElementById('ics-step1-banner');
             if (banner) {
                 window.scrollTo({ top: Math.max(0, banner.offsetTop), behavior: 'smooth' });
@@ -1560,7 +2026,7 @@
 
         onSelectLiveTest(slug) {
             const found = LIVE_TESTS.find(t => t.slug === slug);
-            if (found) syncLiveTestCard(found);
+            if (found) syncLiveTestCard(found, false);
         },
 
         setLeadRole(role) {
@@ -1762,7 +2228,11 @@
     window.addEventListener('load', adjustHeaderClearance);
     window.addEventListener('resize', adjustHeaderClearance);
     adjustHeaderClearance();
-    updatePreview();
+    if (LIVE_TESTS.length) {
+        syncLiveTestCard(getSelectedLiveTest(), true);
+    } else {
+        updatePreview();
+    }
 })();
 </script>
 @endsection

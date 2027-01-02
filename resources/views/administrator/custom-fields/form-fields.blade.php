@@ -155,14 +155,22 @@
                                                 }
                                             }
                                             
-                                            $query = $relatedModel::select(['id', $displayColumn]);
+                                            $isQuestionSet = $relatedModel === \App\Models\EmployabilityQuestionSet::class;
+                                            $query = $relatedModel::select($isQuestionSet ? ['id', 'employability_test_id', $displayColumn] : ['id', $displayColumn]);
+                                            if ($isQuestionSet) {
+                                                $query->with('test:id,title');
+                                            }
                                             if ($relationType === 'specific' && !empty($specificRecords)) {
                                                 $query->whereIn('id', $specificRecords);
                                             }
-                                            $records = $query->get()->map(function($record) use ($displayColumn) {
+                                            $records = $query->get()->map(function($record) use ($displayColumn, $isQuestionSet) {
+                                                $label = $record->{$displayColumn};
+                                                if ($isQuestionSet && $record->relationLoaded('test') && $record->test) {
+                                                    $label = $record->test->title . ' — ' . $label;
+                                                }
                                                 return [
                                                     'id' => $record->id,
-                                                    'text' => $record->{$displayColumn} . ' (ID: ' . $record->id . ')',
+                                                    'text' => $label . ' (ID: ' . $record->id . ')',
                                                 ];
                                             });
                                         } catch (\Exception $e) {

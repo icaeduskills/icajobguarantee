@@ -68,12 +68,10 @@
 						<div class="col-md-5">
 							@if($adPage->course_type_id !== null)
 								<div class="form-group row mb-2">
-									<label for="course_type_id" class="col-sm-3 text-right control-label col-form-label">Course
-										Category</label>
+									<label for="course_type_id" class="col-sm-3 text-right control-label col-form-label">Course Category</label>
 									<div class="col-sm-9">
 										<select name="course_type_id[]" id="course_type_id"
-											class="select2 form-control custom-select" style="width: 100%; height:136px;"
-											multiple>
+											class="select2 form-control custom-select" style="width: 100%; height:136px;" multiple>
 											<option value="">Select Course Type</option>
 											@foreach($courseCategories as $category)
 												<option value="{{ $category->id }}" {{ (in_array($category->id, json_decode($adPage->course_type_id))) ? 'selected' : '' }}>
@@ -293,6 +291,7 @@
 						</div>
 					</div>
 				</div>
+				@include('administrator.custom-fields.form-fields', ['model' => $adPage])
 				<div class="border-top">
 					<div class="card-body">
 						<button type="submit" class="btn btn-primary">Submit</button>

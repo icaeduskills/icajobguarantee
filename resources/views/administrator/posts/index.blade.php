@@ -71,7 +71,6 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
-
     <!-- Statistics Cards -->
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">

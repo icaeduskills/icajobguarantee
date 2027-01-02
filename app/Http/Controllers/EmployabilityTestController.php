@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Adspage;
+use App\Models\EmployabilityQuestionSet;
 use App\Models\EmployabilityTest;
 use App\Models\EmployabilityTestAttempt;
 use App\Models\EmployabilityQuestion;
@@ -28,15 +30,32 @@ class EmployabilityTestController extends Controller
         return view('employability.instructions', compact('test'));
     }
 
+    /**
+     * Return allowed question set IDs stored on an attempt when scoped via an Adspage.
+     */
+    protected function getAllowedSetIdsForAttempt(EmployabilityTestAttempt $attempt): array
+    {
+        $answersData = is_array($attempt->answers_data) ? $attempt->answers_data : [];
+        $raw = $answersData['_meta']['allowed_set_ids'] ?? [];
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $raw), fn ($id) => $id > 0)));
+    }
+
     public function startTest(Request $request, $slug)
     {
         try{
             $test = EmployabilityTest::where('slug', $slug)->where('status', 'active')->firstOrFail();
 
             $request->validate([
-                'candidate_name'  => 'nullable|string|max:255',
-                'candidate_phone' => 'nullable|string|max:20',
-                'candidate_email' => 'nullable|email|max:255',
+                'candidate_name'     => 'nullable|string|max:255',
+                'candidate_phone'    => 'nullable|string|max:20',
+                'candidate_email'    => 'nullable|email|max:255',
+                'adpage_slug'        => 'nullable|string|max:255',
+                'question_set_ids'   => 'nullable|array',
+                'question_set_ids.*' => 'integer',
             ]);
 
             $candidateName = trim((string) $request->input('candidate_name'));
@@ -50,6 +69,56 @@ class EmployabilityTestController extends Controller
             }
             $candidatePhone = $request->input('candidate_phone');
 
+            $adpageSlug = trim((string) $request->input('adpage_slug', ''));
+            $adpageAllowedSetIds = [];
+            if ($adpageSlug !== '') {
+                $adPage = Adspage::where('slug', $adpageSlug)->first();
+                if ($adPage) {
+                    $configuredSetIds = $adPage->getEmployabilityQuestionSetIds();
+                    if (!empty($configuredSetIds)) {
+                        $adpageAllowedSetIds = EmployabilityQuestionSet::where('employability_test_id', $test->id)
+                            ->whereIn('id', $configuredSetIds)
+                            ->pluck('id')
+                            ->map(fn ($id) => (int) $id)
+                            ->values()
+                            ->all();
+                    }
+                }
+            }
+
+            $requestedSetIds = array_values(array_unique(array_filter(
+                array_map('intval', $request->input('question_set_ids', [])),
+                fn ($id) => $id > 0
+            )));
+            $validRequestedSetIds = !empty($requestedSetIds)
+                ? EmployabilityQuestionSet::where('employability_test_id', $test->id)
+                    ->whereIn('id', $requestedSetIds)
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->values()
+                    ->all()
+                : [];
+
+            $allowedSetIds = $validRequestedSetIds;
+            if (!empty($adpageAllowedSetIds)) {
+                $allowedSetIds = !empty($validRequestedSetIds)
+                    ? array_values(array_intersect($validRequestedSetIds, $adpageAllowedSetIds))
+                    : $adpageAllowedSetIds;
+                if (empty($allowedSetIds)) {
+                    $allowedSetIds = $adpageAllowedSetIds;
+                }
+            }
+
+            $initialMeta = null;
+            if (!empty($allowedSetIds) || $adpageSlug !== '') {
+                $initialMeta = [
+                    '_meta' => array_filter([
+                        'allowed_set_ids' => !empty($allowedSetIds) ? $allowedSetIds : null,
+                        'adpage_slug' => $adpageSlug !== '' ? $adpageSlug : null,
+                    ]),
+                ];
+            }
+
             $attempt = EmployabilityTestAttempt::create([
                 'employability_test_id' => $test->id,
                 'candidate_name'        => $candidateName,
@@ -58,6 +127,7 @@ class EmployabilityTestController extends Controller
                 'user_id'               => auth()->check() ? auth()->id() : null,
                 'start_time'            => Carbon::now(),
                 'status'                => 'in_progress',
+                'answers_data'          => $initialMeta,
             ]);
 
             return redirect()->route('employability-test-take', ['slug' => $test->slug, 'attemptId' => $attempt->id]);
@@ -75,7 +145,10 @@ class EmployabilityTestController extends Controller
             ->where('status', 'in_progress')
             ->firstOrFail();
 
+        $allowedSetIds = $this->getAllowedSetIdsForAttempt($attempt);
+
         $query = EmployabilityQuestion::where('employability_test_id', $test->id)
+            ->when(!empty($allowedSetIds), fn ($q) => $q->whereIn('question_set_id', $allowedSetIds))
             ->with(['answers', 'questionSet']);
 
         if ($test->randomize_questions) {
@@ -84,7 +157,16 @@ class EmployabilityTestController extends Controller
             $questions = $query->orderBy('sort_order', 'asc')->get();
         }
 
-        $questionSets = $test->questionSets;
+        $questionSets = !empty($allowedSetIds)
+            ? $test->questionSets()->whereIn('id', $allowedSetIds)->get()
+            : $test->questionSets;
+
+        if (!empty($allowedSetIds)) {
+            $setTimeTotal = (int) $questionSets->sum('set_time_limit');
+            if ($setTimeTotal > 0) {
+                $test->total_time_limit = $setTimeTotal;
+            }
+        }
 
         // Calculate remaining duration in seconds
         $elapsedSeconds = max(0, (int) $attempt->start_time->diffInSeconds(Carbon::now(), false));
@@ -115,11 +197,17 @@ class EmployabilityTestController extends Controller
             return redirect()->route('employability-test-result', ['slug' => $test->slug, 'attemptId' => $attempt->id]);
         }
 
+        $allowedSetIds = $this->getAllowedSetIdsForAttempt($attempt);
+        $existingMeta = is_array($attempt->answers_data['_meta'] ?? null) ? $attempt->answers_data['_meta'] : null;
+
         $userAnswers = $request->input('answers', []);
         $totalScore = 0.00;
         $processedAnswers = [];
 
-        $questions = EmployabilityQuestion::where('employability_test_id', $test->id)->with('answers')->get();
+        $questions = EmployabilityQuestion::where('employability_test_id', $test->id)
+            ->when(!empty($allowedSetIds), fn ($q) => $q->whereIn('question_set_id', $allowedSetIds))
+            ->with('answers')
+            ->get();
 
         foreach ($questions as $question) {
             $qId = $question->id;
@@ -155,9 +243,14 @@ class EmployabilityTestController extends Controller
         }
 
         $totalScore = max(0, $totalScore); // Ensure non-negative total
-        $percentage = ($test->total_marks > 0) ? ($totalScore / $test->total_marks) * 100 : 0;
+        $effectiveTotalMarks = !empty($allowedSetIds) ? (float) $questions->sum('marks') : (float) $test->total_marks;
+        $percentage = ($effectiveTotalMarks > 0) ? ($totalScore / $effectiveTotalMarks) * 100 : 0;
         $endTime = Carbon::now();
         $timeTaken = max(0, (int) $attempt->start_time->diffInSeconds($endTime, false));
+
+        if ($existingMeta) {
+            $processedAnswers['_meta'] = $existingMeta;
+        }
 
         $attempt->update([
             'end_time' => $endTime,
@@ -178,12 +271,26 @@ class EmployabilityTestController extends Controller
             ->where('employability_test_id', $test->id)
             ->firstOrFail();
 
+        $answersData = is_array($attempt->answers_data) ? $attempt->answers_data : [];
+        $allowedSetIds = $this->getAllowedSetIdsForAttempt($attempt);
+
+        if (!empty($allowedSetIds)) {
+            $test->setRelation('questionSets', $test->questionSets->whereIn('id', $allowedSetIds)->values());
+        }
+
         $questions = EmployabilityQuestion::where('employability_test_id', $test->id)
+            ->when(!empty($allowedSetIds), fn ($q) => $q->whereIn('question_set_id', $allowedSetIds))
             ->with(['questionSet', 'answers'])
             ->orderBy('sort_order', 'asc')
             ->get();
 
-        $answersData = is_array($attempt->answers_data) ? $attempt->answers_data : [];
+        if (!empty($allowedSetIds) && $questions->isNotEmpty()) {
+            $effectiveTotalMarks = (float) $questions->sum('marks');
+            $passRatio = $test->total_marks > 0 ? ($test->pass_marks / $test->total_marks) : 0.5;
+            $test->total_marks = $effectiveTotalMarks;
+            $test->pass_marks = round($effectiveTotalMarks * $passRatio, 2);
+        }
+
         $correctCount = 0;
         $wrongCount = 0;
         $unansweredCount = 0;

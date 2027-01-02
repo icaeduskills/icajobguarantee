@@ -84,6 +84,8 @@ trait HasCustomFields
                 ['value' => $value]
             );
         }
+
+        $this->unsetRelation('customFieldValues');
     }
 
     /**
@@ -107,6 +109,8 @@ trait HasCustomFields
                 ['value' => $value]
             );
         }
+
+        $this->unsetRelation('customFieldValues');
     }
 
     /**
@@ -144,6 +148,88 @@ trait HasCustomFields
         }
         json_decode($string);
         return (json_last_error() == JSON_ERROR_NONE);
+    }
+
+    /**
+     * Extract unique positive integer IDs from a custom field value or config list.
+     */
+    protected function extractCustomFieldIds($rawValue): array
+    {
+        if (is_null($rawValue) || $rawValue === '') {
+            return [];
+        }
+
+        if (is_string($rawValue)) {
+            $trimmed = trim($rawValue);
+            if ($this->isJson($trimmed)) {
+                $rawValue = json_decode($trimmed, true);
+            } else {
+                $rawValue = preg_split('/\s*,\s*/', $trimmed, -1, PREG_SPLIT_NO_EMPTY);
+            }
+        }
+
+        if (!is_array($rawValue)) {
+            $rawValue = [$rawValue];
+        }
+
+        return array_values(array_unique(array_filter(
+            array_map('intval', $rawValue),
+            fn ($id) => $id > 0
+        )));
+    }
+
+    /**
+     * Resolve related record IDs configured for this model via custom fields or named keys.
+     */
+    public function getRelatedCustomFieldIds(string $relatedModelClass, array $preferredFieldNames = []): array
+    {
+        $ids = [];
+
+        // 1. Check explicit named custom field attributes first (e.g. $adPage->employability, $adPage->ad_question_set)
+        foreach ($preferredFieldNames as $fieldName) {
+            $directValue = $this->getCustomField($fieldName);
+            if ($directValue !== null && $directValue !== '') {
+                $ids = array_merge($ids, $this->extractCustomFieldIds($directValue));
+            }
+        }
+
+        if (!empty($ids)) {
+            return array_values(array_unique($ids));
+        }
+
+        // 2. Fall back to any assigned active relation field matching $relatedModelClass
+        $assignedFields = $this->getAssignedCustomFields();
+        $preferredLower = array_map('strtolower', $preferredFieldNames);
+
+        $matchingFields = $assignedFields->filter(function ($field) use ($relatedModelClass, $preferredLower) {
+            if ($field->type === 'relation') {
+                $config = is_string($field->options) ? json_decode($field->options, true) : $field->options;
+                if (is_array($config) && !empty($config['model']) && strcasecmp(trim($config['model']), $relatedModelClass) === 0) {
+                    return true;
+                }
+            }
+
+            return in_array(strtolower($field->name), $preferredLower, true);
+        });
+
+        $storedValues = $this->getKey() ? $this->customFieldValues : collect();
+
+        foreach ($matchingFields as $field) {
+            $valueObj = $storedValues->firstWhere('custom_field_id', $field->id);
+            if ($valueObj) {
+                $ids = array_merge($ids, $this->extractCustomFieldIds($valueObj->value));
+                continue;
+            }
+
+            if ($field->type === 'relation') {
+                $config = is_string($field->options) ? json_decode($field->options, true) : $field->options;
+                if (is_array($config) && ($config['relation_type'] ?? 'all') === 'specific' && !empty($config['records'])) {
+                    $ids = array_merge($ids, $this->extractCustomFieldIds($config['records']));
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

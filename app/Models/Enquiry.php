@@ -101,7 +101,7 @@ class Enquiry extends Model
         }
 
         // Search / Keyword filter (exact value match across fields when 'search' or 'keyword' parameter is provided)
-        if (!empty($requestData['search']) || !empty($requestData['keyword'])) {
+        if(!empty($requestData['search']) || !empty($requestData['keyword'])) {
             $search = is_string($requestData['search'] ?? $requestData['keyword']) ? trim($requestData['search'] ?? $requestData['keyword']) : ($requestData['search'] ?? $requestData['keyword']);
             $query->where(function ($q) use ($search, $fillableFields) {
                 $first = true;

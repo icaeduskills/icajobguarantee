@@ -116,25 +116,7 @@ class CustomFieldGroupsController extends Controller
             foreach ($assignedRules as $rule) {
                 $modelType = $rule->model_type;
                 if (class_exists($modelType) && !isset($ruleRecords[$modelType])) {
-                    try {
-                        $tempInstance = new $modelType;
-                        $columns = \Schema::getColumnListing($tempInstance->getTable());
-                        $displayColumn = 'id';
-                        foreach (['name', 'title', 'label', 'heading', 'username'] as $col) {
-                            if (in_array($col, $columns)) {
-                                $displayColumn = $col;
-                                break;
-                            }
-                        }
-                        $ruleRecords[$modelType] = $modelType::select(['id', $displayColumn])->get()->map(function ($record) use ($displayColumn) {
-                            return [
-                                'id' => $record->id,
-                                'text' => $record->{$displayColumn} . ' (ID: ' . $record->id . ')',
-                            ];
-                        })->toArray();
-                    } catch (\Exception $e) {
-                        $ruleRecords[$modelType] = [];
-                    }
+                    $ruleRecords[$modelType] = $this->formatModelRecords($modelType);
                 }
             }
 
@@ -251,16 +233,11 @@ class CustomFieldGroupsController extends Controller
         }
     }
     /**
-     * Get records of a specified Eloquent model for dropdown selection.
+     * Format records of a model class for custom-field relation dropdowns.
      */
-    public function getModelRecords(Request $request)
+    private function formatModelRecords(string $modelType): array
     {
         try {
-            $modelType = $request->query('model');
-            if (!$modelType || !class_exists($modelType)) {
-                return response()->json([]);
-            }
-
             $tempInstance = new $modelType;
             $columns = \Schema::getColumnListing($tempInstance->getTable());
 
@@ -272,14 +249,40 @@ class CustomFieldGroupsController extends Controller
                 }
             }
 
-            $records = $modelType::select(['id', $displayColumn])->get()->map(function ($record) use ($displayColumn) {
+            $isQuestionSet = $modelType === \App\Models\EmployabilityQuestionSet::class;
+            $selectCols = $isQuestionSet ? ['id', 'employability_test_id', $displayColumn] : ['id', $displayColumn];
+            $query = $modelType::select($selectCols);
+            if ($isQuestionSet) {
+                $query->with('test:id,title');
+            }
+
+            return $query->get()->map(function ($record) use ($displayColumn, $isQuestionSet) {
+                $label = $record->{$displayColumn};
+                if ($isQuestionSet && $record->relationLoaded('test') && $record->test) {
+                    $label = $record->test->title . ' — ' . $label;
+                }
                 return [
                     'id' => $record->id,
-                    'text' => $record->{$displayColumn} . ' (ID: ' . $record->id . ')',
+                    'text' => $label . ' (ID: ' . $record->id . ')',
                 ];
-            });
+            })->toArray();
+        } catch (\Exception $e) {
+            return [];
+        }
+    }
 
-            return response()->json($records);
+    /**
+     * Get records of a specified Eloquent model for dropdown selection.
+     */
+    public function getModelRecords(Request $request)
+    {
+        try {
+            $modelType = $request->query('model');
+            if (!$modelType || !class_exists($modelType)) {
+                return response()->json([]);
+            }
+
+            return response()->json($this->formatModelRecords($modelType));
         } catch (\Exception $e) {
             return response()->json([]);
         }

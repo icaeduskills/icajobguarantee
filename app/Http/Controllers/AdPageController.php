@@ -39,7 +39,6 @@ class AdPageController extends Controller
                 ->orderBy('courses.id', 'asc')
                 ->get();
             }
-           
             
             return view("adPage.".$contentMain->template,compact('center','contentMain','courseType','courses'));
 

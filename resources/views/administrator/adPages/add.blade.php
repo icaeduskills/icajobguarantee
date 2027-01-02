@@ -262,6 +262,7 @@
 						</div>
 					</div>
 				</div>
+				@include('administrator.custom-fields.form-fields', ['modelClass' => \App\Models\Adspage::class])
 				<div class="border-top">
 					<div class="card-body">
 						<button type="submit" class="btn btn-primary">Submit</button>
