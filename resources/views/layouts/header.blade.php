@@ -1,37 +1,312 @@
-<!-- Start of Header section
+<div class="preloader ">
+	<div class="preloader-inner">
+		<img src="{{ url('assets/frontend/img/skill-varsity-loader.webp') }}" alt="Skillvarsity loading">
+		<span class="loader">
+			Skillvarsity
+			<span class="loading-text">Skillvarsity</span>
+		</span>
 
-	============================================= -->
+	</div>
 
-	<header class="custom-header-style">
-		<div id="main-menu"  class="main-menu-container header-style-2">
+</div>
 
-			<div class="header-top">
+<!--============================== Sidemenu ============================== -->
 
-				<div class="container-fluid">
+<div class="sidemenu-wrapper ">
+	<div class="sidemenu-content">
+		<button class="closeButton sideMenuCls"><i class="far fa-times"></i></button>
 
-					<div class="row">
+		<div class="widget footer-widget">
 
-						<div class="col-md-7">
+			<div class="th-widget-about">
 
-							
+				<div class="about-logo">
+
+					<a href="{{ url('/') }}">
+
+						<img src="{{ url('assets/frontend/img/skill-varsity-logo-white.webp') }}" alt="Skillvarsity">
+
+					</a>
+
+				</div>
+
+			</div>
+
+		</div>
+
+		<!-- <div class="widget footer-widget">
+
+			<h3 class="widget_title">All Courses</h3>
+
+			<div class="recent-post-wrap">
+
+				@foreach($courses as $key => $value)
+
+					<div class="recent-post">
+
+						<div class="media-body">
+
+							<h4 class="post-title">
+
+								<a class="text-inherit" href="{{ route('course', $value->slug) }}">{{$value->name}}</a>
+
+							</h4>
 
 						</div>
 
-						<div class="col-md-5 top-right-bar">
+					</div>
 
-							<div class="header-top-bar ul-li">
+				@endforeach
 
-								<ul>
+			</div>
 
-									<li><a href="mailto:{{get_theme_setting('email')}}" ><i class="fas fa-envelope"></i>{{get_theme_setting('email')}}</a></li>
+		</div> -->
 
-									<li><a href="{{ url('/contact-us') }}" ><i class="fas fa-phone-square"></i> Call Us</a></li>
+	</div>
 
-								</ul>
+</div>
 
+
+
+<!--============================== Mobile Menu ============================== -->
+
+<div class="th-menu-wrapper">
+
+	<div class="th-menu-area text-center">
+
+		<button class="th-menu-toggle"><i class="fal fa-times"></i></button>
+
+		<div class="mobile-logo">
+
+			<a href="{{ url('/') }}"><img src="{{ url('assets/frontend/img/skill-varsity-logo-white.webp') }}" alt="Skillvarsity"></a>
+
+		</div>
+
+		<div class="th-mobile-menu">
+
+			<ul>
+
+				<!-- <li class="menu-item-has-children">
+
+					<a href="{{ route('page', 'programs') }}">Programs</a>
+
+					<ul class="sub-menu">
+
+						@foreach($courses as $key => $value)
+
+							<li><a href="{{ route('course', $value->slug) }}">
+
+									{{$value->name}}</a></li>
+
+						@endforeach
+
+					</ul>
+
+				</li> -->
+
+				<li class="menu-item-has-children">
+					<a href="/programs">Programs +</a>
+					<ul class="sub-menu">
+						<li class="menu-item-has-children">
+							Classroom1
+							<ul class="sub-menu">
+								<li><a href="/programs/bcom-finance-and-accounts">B.Com Finance & Accounts</a></li>
+								<li><a href="/programs/bba-finance-marketing">BBA - Finance & Marketing</a></li>
+								<li><a href="/programs/bcom-finance-taxation">B.Com – Finance & Taxation</a></li>
+								<li><a href="/programs/bsc-hons-data-science">B.Sc (H) – Data Science</a></li>
+								<li><a href="/programs/bba-fintech-and-ai">BBA in Fintech & AI</a></li>
+								<li><a href="/programs/bba-finance-accounting">BBA – Finance & Accounting</a></li>
+								<li><a href="/programs/bba-digital-marketing">BBA Digital Marketing</a></li>
+							</ul>
+						</li>
+
+						<li class="menu-item-has-children">
+							Online
+							<ul class="sub-menu">
+								<li><a href="/programs/online-bba-in-accounting-finance">Online BBA in Accounting and Finance</a></li>
+								<li><a href="/programs/mba-digital-finance-accounting-analytics">Online MBA - Elective Digital Finance & Accounting Analytics</a></li>
+								<li><a href="/programs/bba-accounting-analytics-financial-technology">Online BBA Accounting Analytics & Financial Technology</a></li>
+							</ul>
+						</li>
+					</ul>
+				</li>
+
+				<li class="menu-item-has-children">
+					<a href="/universities">University +</a>
+					<ul class="sub-menu">
+						<li class="menu-item-has-children">
+							Classroom
+							<ul class="sub-menu">
+								<li><a href="/universities/arka-jain-university">Arka Jain University</a></li>
+								<li><a href="/universities/royal-global-university">Royal Global University</a></li>
+								<li><a href="/universities/sharda-university">Sharda University</a></li>
+								<li><a href="/universities/snu-university">Sister Nivedita University</a></li>
+								<li><a href="/universities/srinath-university">Srinath University</a></li>
+								<li><a href="/universities/vihar-university">Suresh Gyan Vihar University</a></li>
+								<li><a href="/universities/techno-india-university">Techno India University</a></li>
+							</ul>
+						</li>
+
+						<li class="menu-item-has-children">
+							Online
+							<ul class="sub-menu">
+								<li><a href="/universities/shobhit-university">Shobhit University</a></li>
+								<li><a href="/universities/vgu-university">Vivekananda Global University</a></li>
+								<li><a href="/universities/assam-down-town-university">Assam Down Town University</a></li>
+							</ul>
+						</li>
+					</ul>
+				</li>
+
+
+				<!-- <li>
+					<div class="nav-item-label">
+						<a href="programs">Programs +</a>
+					</div>
+
+					<ul class="htmlCss-sub-menu sub-menu sub-menu-two">
+						<li class="more">
+							<div class="more-label">
+								<a href="javascript:void(0)">Classroom</a>
 							</div>
+							<ul class="more-sub-menu sub-menu">
+								<li><a href="/programs/bcom-finance-and-accounts">B.Com Finance & Accounts</a></li>
+								<li><a href="/programs/bba-finance-marketing">BBA - Finance & Marketing</a></li>
+								<li><a href="/programs/bcom-finance-taxation">B.Com – Finance & Taxation</a></li>
+								<li><a href="/programs/bsc-hons-data-science">B.Sc (H) – Data Science</a></li>
+								<li><a href="/programs/bba-fintech-and-ai">BBA in Fintech & AI</a></li>
+								<li><a href="/programs/bba-finance-accounting">BBA – Finance & Accounting</a></li>
+								<li><a href="/programs/bba-digital-marketing">BBA Digital Marketing</a></li>
+							</ul>
+						</li>
+						<li class="more">
+							<div class="more-label">
+								<a href="javascript:void(0)">Online</a>
+							</div>
+							<ul class="more-sub-menu sub-menu">
+								<li><a href="/programs/online-bba-in-accounting-finance">Online BBA in Accounting and Finance</a></li>
+								<li><a href="/programs/mba-digital-finance-accounting-analytics">Online MBA - Elective Digital Finance & Accounting Analytics</a></li>
+								<li><a href="/programs/bba-accounting-analytics-financial-technology">Online BBA Accounting Analytics & Financial Technology</a></li>
+							</ul>
+						</li> 
+					</ul>
+				</li>
 
-						</div>
+
+				<li>
+					<div class="nav-item-label">
+						<a href="javascript:void(0)">University +</a>
+					</div>
+					<ul class="htmlCss-sub-menu sub-menu sub-menu-two">
+						<li class="more">
+							<div class="more-label">
+								<a href="javascript:void(0)">Classroom</a>
+							</div>
+							<ul class="more-sub-menu sub-menu">
+								<li><a href="https://www.skillvarsity.in/universities/arka-jain-university">Arka Jain University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/royal-global-university">Royal Global University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/sharda-university">Sharda University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/snu-university">Sister Nivedita University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/srinath-university">Srinath University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/vihar-university">Suresh Gyan Vihar University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/techno-india-university">Techno India University</a></li>
+							</ul>
+						</li>
+						<li class="more">
+							<div class="more-label">
+								<a href="javascript:void(0)">Online</a>
+							</div>
+							<ul class="more-sub-menu sub-menu">
+								<li><a href="https://www.skillvarsity.in/universities/shobhit-university">Shobhit University</a></li>
+								<li><a href="https://www.skillvarsity.in/universities/vgu-university">Vivekananda Global University</a></li>
+							</ul>
+						</li> 
+					</ul>
+				</li> -->
+
+				<!-- <li class="menu-item-has-children">
+
+					<a href="{{ route('page', 'universities') }}">University</a>
+
+					<ul class="sub-menu">
+
+						@foreach($universities as $key => $value)
+
+							<li><a href="{{ route('university', $value->slug) }}">
+
+									{{$value->name}}</a></li>
+
+						@endforeach
+
+					</ul>
+
+				</li> -->
+
+				@foreach($primaryMenu as $key => $menuItem)
+
+					<li><a href="{{ url($menuItem['url']) }}"> {{ $menuItem['name'] }} </a></li>
+
+				@endforeach
+
+
+
+			</ul>
+
+		</div>
+
+	</div>
+
+</div>
+
+<!--============================== Header Area ==============================-->
+
+<header class="th-header header-layout2">
+
+	<div class="header-top">
+
+		<div class="container th-container4">
+
+			<div class="row justify-content-center justify-content-lg-between align-items-center gy-2">
+
+				<div class="col-auto d-none d-lg-block">
+
+					<div class="header-links">
+
+						<ul class="header-left-wrap">
+
+							<li><a href="{{ get_theme_setting('facebook') }}"><i class="ri-facebook-fill"></i></a></li>
+
+							<li><a href="{{ get_theme_setting('instagram') }}"><i class="ri-instagram-line"></i></a>
+
+							</li>
+
+							<li><a href="{{ get_theme_setting('twitter') }}"><i class="ri-twitter-x-line"></i></a></li>
+
+						</ul>
+
+					</div>
+
+				</div>
+
+				<div class="col-auto">
+
+					<div class="header-links">
+
+						<ul class="header-right-wrap">
+
+							<li><i class="fa-solid fa-user"></i><a
+
+									href="tel:{{ get_theme_setting('mobile')}}">{{ get_theme_setting('mobile')}}</a>
+
+							</li>
+
+							<li><i class="fas fa-comments"></i><a
+
+									href="mailto:{{ get_theme_setting('email')}}">{{ get_theme_setting('email')}}</a>
+
+							</li>
+
+						</ul>
 
 					</div>
 
@@ -39,119 +314,87 @@
 
 			</div>
 
-			<div class="main-menu">
+		</div>
 
-				<div class="container">
+	</div>
 
-					<div class="navbar-default d-flex justify-content-between">
+	<div class="sticky-wrapper">
 
-						<div class="navbar-header float-left d-flex justify-content-between">
+		<!-- Main Menu Area -->
 
-							<a class="navbar-brand text-uppercase" href="{{ url('/') }}"><img src="{{ url('assets/images/logo.png') }}" alt="ICA Edu Skills"></a>
+		<div class="menu-area">
 
-							<div class="menu-item-has-children ul-li-block enroll-btn header-btn gradient-bg text-center text-uppercase ul-li-block bold-font position-relative course-header-menu" style="margin: 0;">
+			<div class="container th-container4">
 
-								<a href="{{ url('/courses') }}"> Courses <i class="fas fa-caret-down" style="color: #fff;"></i></a>
+				<div class="row align-items-center justify-content-between">
 
-								<ul class="sub-menu desktop-menu">
+					<div class="col-auto">
 
-									@foreach($courseTypes as $key => $value)
+						<div class="header-logo">
 
-									<li data-id="category-{{ $value->slug }}" >
+							<a href="{{ url('/') }}">
 
-										<a target="_blank" href="{{url('/category')}}/{{$value->slug}}">{{$value->name}}</a>
+								<img src="{{ url('assets/frontend/img/skill-varsity-logo-white.webp') }}" alt="Skillvarsity">
 
-									</li>
-									@endforeach									
-									<li>
-										<a target="_blank" href="https://www.icajobguarantee.com/location">Find by Location</a>
-									</li>
-								</ul>
+							</a>
 
-								<div class="submenu-courses">
+						</div>
 
-									@foreach($courseTypes as $key => $value)
+					</div>
 
-										<div  id="category-{{ $value->slug }}" class="category-courses-submenu {{ ($key == '0')?'active':'' }}">
+					<div class="col-auto d-none d-lg-block">
 
-											@foreach($value->courses as $course)
+						<nav class="main-menu">
 
-											<div class="menu-course" >
+							<!-- <ul class="nav-courses">
 
-												<div class="course-list-img">
+								<li class="menu-item-has-children">
 
-													<img src="{{ (isset($course->featured_image))?getSizedImage('thumb',$course->featured_image):URL::to('/assets/img/course/cl-1.jpg') }}" alt="{{ $course->name }}">
+									<a href="{{ route('page', 'programs') }}">All Programs</a>
 
-												</div>
+									<ul class="sub-menu">
 
-												<div class="course-content">
+										@foreach($courses as $key => $value)
 
-													<h6 class="">
+											<li>
 
-														<a href="{{ url('courses')}}/{{ $course->slug }}" target="_blank"> {{ $course->name }} </a> 
+												<a href="{{ route('course', $value->slug) }}">{{$value->name}}</a>
 
-													</h6>
+											</li>
 
-													<div class="course-meta mt10 ">
+										@endforeach
 
-														<span class="course-duration"><a href="#"><i class="fas fa-clock"></i>  {{ $course->duration}} </a></span>
+									</ul>
 
-														<span class="course-modules"><a href="#"><i class="fas fa-book"></i> {{ $course->no_of_module}} Modules </a></span>
+								</li>
 
-													</div>
-
-												</div>
-
-											</div>
-
-											@endforeach
-
-										</div>
-
-									@endforeach		
-
-								</div>
-
-							</div>
-
-						</div>			
-
-						<!-- Collect the nav links, forms, and other content for toggling -->
-
-						<nav class="navbar-menu float-right">
-
-							<div class="nav-menu ul-li">
-
-								{!! menu('primary_menu') !!}
-							</div>
+							</ul> -->
 
 						</nav>
 
+					</div>
 
+					<div class="col-auto d-none d-xl-block">
 
-						<div class="mobile-menu">
+						<nav class="main-menu">
+							{!! menu('primary') !!}
+						</nav>
 
-							<div class="logo"><a href="{{ url('/') }}"><img src="{{ url('assets/img/logo/logo.png') }}" alt="Logo"></a></div>
+					</div>
 
-							<nav>
+					<div class="col-auto">
 
-								<ul>
+						<div class="header-right">
 
-									@foreach ($primaryMenu as $key => $menuItem)
+							<div class="header-action">
 
-										<li class="">
+								<a href="#lead-generate-popup" class="th-btn th-icon popup-content"> Enquire Now</a>
 
-											<a href="{{ url($key) }}">{{ $menuItem }}</a>
+							</div>
 
-										</li>
+							<button type="button" class="th-menu-toggle d-inline-block d-xl-none"><i
 
-									@endforeach
-
-								</ul>
-
-							</nav>
-
-
+									class="far fa-bars"></i></button>
 
 						</div>
 
@@ -163,8 +406,8 @@
 
 		</div>
 
-	</header>	
+	</div>
 
-<!-- Start of Header section
+</header>
 
-	============================================= -->
+<!--============================== Hero Area ==============================-->

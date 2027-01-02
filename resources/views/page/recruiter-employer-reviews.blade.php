@@ -89,7 +89,7 @@
 
             <!-- Section Heading -->
             <div class="ica-video-heading text-center">
-                <span class="ica-video-subtitle">OUR VIDEO GALLERY</span>
+                <span class="ica-video-subtitle">Our Video Gallery</span>
                 <h2>Hear What Employers Say About ICA</h2>
                 <p>Discover how ICA connects skilled students with leading employers and builds successful career opportunities.</p>
             </div>
@@ -209,7 +209,6 @@
         <div class="company-header">
 
             <div class="company-eyebrow">
-                <i class="fa-solid fa-building-user"></i>
                 Our Alumni At Work
             </div>
 
@@ -218,110 +217,72 @@
                 <span>ICA talent</span>
             </h2>
 
-            <p class="company-description">
-                From global consulting firms and banks to fast-growing
-                Indian enterprises, ICA graduates contribute across
-                accounts, finance, taxation and ERP roles.
-            </p>
+            <p class="company-description">From global consulting firms and banks to fast-growing Indian enterprises, ICA graduates contribute across accounts, finance, taxation and ERP roles.</p>
 
         </div>
 
 
         <!-- COMPANY LOGO GRID -->
 
-        <div class="company-logo-grid">
+        <div class="company-logo-grid is-collapsed" id="companyLogoGrid">
+            @foreach(getRecruiters() as $value)
+                <div class="company-logo-card">
+                    <img src="{{ (isset($value->featured_image))?getSizedImage('',$value->featured_image):'https://dummyimage.com/140x140' }}"
+                        alt="PwC" loading="lazy">
+                </div>
+            @endforeach
 
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-08-06/thumb_pwc-logo.webp"
-                     alt="PwC" loading="lazy">
-            </div>
+        </div>
 
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2023-02-20/thumb_amazon-logo.png"
-                     alt="Amazon" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-07-31/thumb_accenture-logo.webp"
-                     alt="Accenture" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-09-09/thumb_tcs-logo.webp"
-                     alt="TCS" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-08-05/thumb_kpmg-logo.webp"
-                     alt="KPMG" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2023-02-20/thumb_capgemini-logo.png"
-                     alt="Capgemini" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-09-09/thumb_genpact_logo.webp"
-                     alt="Genpact" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-08-05/thumb_cognizant-logo.webp"
-                     alt="Cognizant" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-09-07/thumb_ibm-logo.webp"
-                     alt="IBM" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2023-02-20/thumb_itc-logo.png"
-                     alt="ITC" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2023-02-20/thumb_bandhan-bank-logo.png"
-                     alt="Bandhan Bank" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-08-05/thumb_tata-motors.webp"
-                     alt="Tata Motors" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-07-31/thumb_aditya-birla-group-logo.webp"
-                     alt="Aditya Birla Group" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-08-31/thumb_l%26t-logo.webp"
-                     alt="Larsen & Toubro" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-09-07/thumb_phillips-logo.webp"
-                     alt="Philips" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-09-14/thumb_titan-logo.webp"
-                     alt="Titan" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-08-20/thumb_honda-logo.png"
-                     alt="Honda" loading="lazy">
-            </div>
-
-            <div class="company-logo-card">
-                <img src="https://www.icajobguarantee.com/public/upload/2026-09-14/thumb_wns-logo.webp" alt="WNS" loading="lazy">
-            </div>
+        <div class="company-logo-toggle-wrap">
+            <button type="button" class="company-logo-toggle" id="companyLogoToggle"
+                    aria-expanded="false" aria-controls="companyLogoGrid">
+                <span class="company-logo-toggle-label">Show more</span>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
         </div>
     </div>
 </section>
+
+<style>
+    .ica-company-section .company-logo-grid.is-collapsed .company-logo-card:nth-child(n + 9) {
+        display: none;
+    }
+
+    .ica-company-section .company-logo-toggle-wrap {
+        margin-top: 28px;
+        text-align: center;
+    }
+
+    .ica-company-section .company-logo-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 24px;
+        color: #ffffff;
+        background: #3e4095;
+        border: 1px solid #3e4095;
+        border-radius: 6px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ica-company-section .company-logo-toggle:hover {
+        background: #303276;
+        box-shadow: 0 5px 14px rgba(62, 64, 149, 0.2);
+    }
+
+    .ica-company-section .company-logo-toggle i {
+        transition: transform 0.2s ease;
+    }
+
+    .ica-company-section .company-logo-toggle[aria-expanded="true"] i {
+        transform: rotate(180deg);
+    }
+</style>
+
 
 
 
@@ -486,9 +447,7 @@
         <!-- Section Heading -->
         <div class="ica-comparison-heading">
 
-            <span class="ica-comparison-tag">
-                <span></span> THE ICA DIFFERENCE
-            </span>
+            <span class="ica-comparison-tag">The Ica Difference</span>
 
             <h2>
                 Why ICA talent performs
@@ -511,7 +470,7 @@
 
                 <span class="ica-highlight-label">
                     <i class="fas fa-graduation-cap"></i>
-                    OUR TRAINING APPROACH
+                    Our Training Approach
                 </span>
 
                 <div class="ica-highlight-number">
@@ -552,7 +511,7 @@
 
                 <div>
                     <span class="ica-table-subtitle">
-                        A CLOSER LOOK
+                        A Closer Look
                     </span>
 
                     <h3>How ICA Edu Skills Candidates Stand Apart</h3>
@@ -871,6 +830,41 @@
 
 
 
+
+    <section class="atj-section">
+        <div class="container">
+
+            <div class="atj-main-wrapper">
+
+                <!-- Image -->
+
+                <div class="atj-image-box">
+
+                    <img src="/assets/img/atj-front.png" alt="ICA Any Time Job Guarantee Card">
+
+                </div>
+
+                <!-- Content -->
+
+                <div class="atj-text-box">
+                    <h3>They Got Their Jobs With the ATJ Card</h3>
+                    <p>Our students get an ATJ (Any Time Job) card from ICA Edu Skills. With this card, our placement office helps them find a job that suits their skills.</p>
+
+                    <p>They can use the same card even 5 or 10 years later. When they want to change jobs, they bring the card to our placement office and we help them find their next job. So you can meet both freshers and experienced people through us.</p>
+
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+
+    
+
+
+
+
 <!-- <section class="ica-career-stories-wrapper" id="stories">
     <div class="career-stories-container">
         <div class="career-stories-heading">
@@ -1096,7 +1090,7 @@
                 <span class="eyebrow-icon">
                     <i class="ri-service-fill"></i>
                 </span>
-                <span>EMPLOYER PARTNERSHIP</span>
+                <span>Employer Partnership</span>
             </div>
 
             <h2>
@@ -1109,7 +1103,7 @@
             <div class="ica-partner-buttons">
                 <a href="https://www.icajobguarantee.com/contact-us"
                    class="ica-partner-btn ica-btn-primary">
-                    Partner With ICA
+                    Partner With ICA Edu Skills
                     <i class="ri-arrow-right-line"></i>
                 </a>
 
@@ -1188,7 +1182,25 @@
 
 
 
+<script>
+    (function () {
+        var grid = document.getElementById('companyLogoGrid');
+        var toggle = document.getElementById('companyLogoToggle');
+        var label = toggle ? toggle.querySelector('.company-logo-toggle-label') : null;
 
+        if (!grid || !toggle || !label) {
+            return;
+        }
+
+        toggle.addEventListener('click', function () {
+            var isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+
+            grid.classList.toggle('is-collapsed', isExpanded);
+            toggle.setAttribute('aria-expanded', String(!isExpanded));
+            label.textContent = isExpanded ? 'Show more' : 'Show less';
+        });
+    })();
+</script>
 
 
 

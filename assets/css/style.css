@@ -35285,23 +35285,32 @@ ul.module-tab li:after {
 }
 
 .ica-company-section .company-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 9px 17px;
-    background: #ececff;
-    border: 1px solid #deddfb;
-    border-radius: 50px;
+    display: inline-block;
     color: #3e4095;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin-bottom: 19px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    position: relative;
 }
 
-.ica-company-section .company-eyebrow i {
-    font-size: 15px;
+.ica-company-section .company-eyebrow::after {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 2px;
+    background: #3e4095;
+    vertical-align: middle;
+    margin: 0 10px;
+}
+
+.ica-company-section .company-eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 2px;
+    background: #3e4095;
+    vertical-align: middle;
+    margin: 0 10px;
 }
 
 .ica-company-section .company-title {
@@ -35319,8 +35328,8 @@ ul.module-tab li:after {
 .ica-company-section .company-description {
     max-width: 650px;
     margin: 0 auto;
-    color: #74768b;
-    font-size: 15px;
+    color: #45475a;
+    font-size: 18px;
     line-height: 1.8;
 }
 
@@ -35328,7 +35337,7 @@ ul.module-tab li:after {
 
 .ica-company-section .company-logo-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 15px;
 }
 
@@ -35336,8 +35345,8 @@ ul.module-tab li:after {
 
 .ica-company-section .company-logo-card {
     position: relative;
-    height: 115px;
-    padding: 20px;
+    height: 127px;
+    padding: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -35375,8 +35384,9 @@ ul.module-tab li:after {
 
 .ica-company-section .company-logo-card img {
     display: block;
-    width: 100%;
-    height: 65px;
+    width: 120px;
+    max-width: 100%;
+    height: 120px;
     object-fit: contain;
     transition: transform 0.35s ease;
 }
@@ -35417,7 +35427,7 @@ ul.module-tab li:after {
 
 @media (max-width: 1199px) {
     .ica-company-section .company-logo-grid {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
     }
 }
 
@@ -35429,13 +35439,13 @@ ul.module-tab li:after {
     }
 
     .ica-company-section .company-logo-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 13px;
     }
 
     .ica-company-section .company-logo-card {
-        height: 105px;
-        padding: 17px;
+        height: 150px;
+        padding: 12px;
     }
 
     .ica-company-section .company-title {
@@ -35469,13 +35479,9 @@ ul.module-tab li:after {
     }
 
     .ica-company-section .company-logo-card {
-        height: 95px;
-        padding: 15px;
+        height: 140px;
+        padding: 8px;
         border-radius: 8px;
-    }
-
-    .ica-company-section .company-logo-card img {
-        height: 58px;
     }
 
     .ica-company-section .company-bottom-note {
@@ -35813,9 +35819,8 @@ ul.module-tab li:after {
 .ica-video-subtitle {
     display: inline-block;
     color: #3e4095;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 2px;
+    font-size: 15px;
+    font-weight: 600;
     margin-bottom: 14px;
     position: relative;
 }
@@ -35840,8 +35845,8 @@ ul.module-tab li:after {
 }
 
 .ica-video-heading p {
-    color: #77798d;
-    font-size: 15px;
+    color: #45475a;
+    font-size: 17px;
     line-height: 1.8;
     max-width: 650px;
     margin: 0 auto;
@@ -36109,22 +36114,32 @@ ul.module-tab li:after {
 }
 
 .ica-comparison-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
+    display: inline-block;
     color: #3e4095;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1.8px;
-    margin-bottom: 17px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    position: relative;
 }
 
-.ica-comparison-tag > span {
-    width: 25px;
+.ica-comparison-tag::before{
+    content: "";
+    display: inline-block;
+    width: 22px;
     height: 2px;
     background: #3e4095;
+    vertical-align: middle;
+    margin: 0 10px;
 }
-
+.ica-comparison-tag::after{
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 2px;
+    background: #3e4095;
+    vertical-align: middle;
+    margin: 0 10px;
+}
 .ica-comparison-heading h2 {
     color: #171a3c;
     font-size: 38px;
@@ -36140,7 +36155,7 @@ ul.module-tab li:after {
 .ica-comparison-heading p {
     max-width: 650px;
     color: #77798c;
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.8;
     margin: 0 auto;
 }
@@ -36196,9 +36211,8 @@ ul.module-tab li:after {
     align-items: center;
     gap: 9px;
     color: #d6d5ff;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .ica-highlight-label i {
@@ -36244,7 +36258,7 @@ ul.module-tab li:after {
     align-items: center;
     gap: 8px;
     color: #ffffff;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 600;
 }
 
@@ -37285,9 +37299,8 @@ ul.module-tab li:after {
 .ica-partner-cta-wrapper {
     position: relative;
     padding: 85px 20px;
-    background: #f5f5fb;
+    background: #ebeaf5;
     overflow: hidden;
-    font-family: Arial, sans-serif;
 }
 
 .ica-partner-cta-wrapper *,
@@ -37307,10 +37320,9 @@ ul.module-tab li:after {
     align-items: center;
     gap: 35px;
     position: relative;
-    background: #ffffff;
+    background: #ebeaf5;
     border: 1px solid #e9e7f5;
     border-radius: 20px;
-    box-shadow: 0 15px 55px rgba(38, 31, 103, 0.07);
 }
 
 /* =================================
@@ -37327,9 +37339,8 @@ ul.module-tab li:after {
     align-items: center;
     gap: 10px;
     color: #393185;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1.6px;
+    font-size: 14px;
+    font-weight: 700;
     margin-bottom: 22px;
 }
 
@@ -37362,8 +37373,8 @@ ul.module-tab li:after {
 
 .ica-partner-description {
     max-width: 520px;
-    color: #707087;
-    font-size: 15px;
+    color: #373746;
+    font-size: 17px;
     line-height: 1.9;
     margin: 0 0 29px;
 }
@@ -37397,7 +37408,7 @@ ul.module-tab li:after {
 }
 
 .ica-btn-primary {
-    color: #ffffff;
+    color: #ffffff !important;
     background: #393185;
     border: 1px solid #393185;
 }
@@ -37410,7 +37421,7 @@ ul.module-tab li:after {
 }
 
 .ica-btn-outline {
-    color: #393185;
+    color: #393185 !important;
     background: #ffffff;
     border: 1px solid #d9d6ec;
 }
@@ -37448,8 +37459,8 @@ ul.module-tab li:after {
 }
 
 .ica-partner-email p {
-    color: #77778b;
-    font-size: 13px;
+    color: #373746;
+    font-size: 16px;
     line-height: 1.6;
     margin: 0;
 }
@@ -38809,3 +38820,225 @@ ul.module-tab li:after {
 
 
 
+.atj-section {
+            padding: 70px 0;
+            overflow: hidden;
+        }
+
+        .atj-main-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            min-height: 440px;
+        }
+
+        /* Image Area */
+
+        .atj-image-box {
+            width: 55%;
+            position: relative;
+            z-index: 2;
+            padding: 35px 121px 19px 20px;
+            background: #eaf2ff;
+            border-radius: 18px;
+            min-height: 471px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .atj-image-box::before {
+            content: "";
+            position: absolute;
+            width: 310px;
+            height: 310px;
+            border: 1px solid rgba(62, 64, 149, 0.13);
+            border-radius: 50%;
+        }
+
+        .atj-image-box::after {
+            content: "";
+            position: absolute;
+            width: 230px;
+            height: 230px;
+            border: 1px solid rgba(62, 64, 149, 0.13);
+            border-radius: 50%;
+        }
+
+        .atj-image-box img {
+            width: 100%;
+            max-width: 460px;
+            position: relative;
+            z-index: 2;
+            object-fit: contain;
+            filter: drop-shadow(0 15px 18px rgba(31, 42, 90, 0.2));
+            transition: 0.4s ease;
+        }
+
+        .atj-image-box img:hover {
+            transform: scale(1.05);
+        }
+
+        /* Content Area */
+
+        .atj-text-box {
+            width: 55%;
+            margin-left: -10%;
+            position: relative;
+            z-index: 3;
+            padding: 50px 45px 50px 95px;
+            background: #ffffff;
+            border-radius: 0 18px 18px 0;
+            box-shadow: 0 15px 55px rgba(36, 45, 91, 0.10);
+        }
+
+        .atj-text-box::before {
+            content: "";
+            position: absolute;
+            width: 6px;
+            height: 75px;
+            background: #3e4095;
+            left: 55px;
+            top: 55px;
+            border-radius: 10px;
+        }
+
+        .atj-text-box h3 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #34347e;
+            line-height: 1.3;
+            margin-bottom: 24px;
+        }
+
+        .atj-text-box p {
+            font-size: 14px;
+            line-height: 1.85;
+            color: #555d6d;
+            margin-bottom: 17px;
+        }
+
+        .atj-text-box p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Tablet */
+
+        @media (max-width: 991px) {
+
+            .atj-section {
+                padding: 50px 0;
+            }
+
+            .atj-main-wrapper {
+                min-height: 380px;
+            }
+
+            .atj-image-box {
+                width: 52%;
+                min-height: 340px;
+                padding: 25px;
+            }
+
+            .atj-text-box {
+                width: 58%;
+                margin-left: -10%;
+                padding: 40px 25px 40px 65px;
+            }
+
+            .atj-text-box::before {
+                left: 35px;
+                top: 42px;
+                height: 65px;
+            }
+
+            .atj-text-box h3 {
+                font-size: 26px;
+                margin-bottom: 18px;
+            }
+
+            .atj-text-box p {
+                font-size: 13px;
+                line-height: 1.7;
+            }
+        }
+
+        /* Mobile */
+
+        @media (max-width: 767px) {
+
+            .atj-section {
+                padding: 35px 0;
+            }
+
+            .atj-main-wrapper {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+            }
+
+            .atj-image-box {
+                width: 100%;
+                min-height: 260px;
+                padding: 25px 20px;
+                border-radius: 16px 16px 0 0;
+            }
+
+            .atj-image-box img {
+                max-width: 350px;
+            }
+
+            .atj-text-box {
+                width: 100%;
+                margin-left: 0;
+                padding: 35px 25px;
+                border-radius: 0 0 16px 16px;
+                box-shadow: 0 15px 35px rgba(36, 45, 91, 0.09);
+            }
+
+            .atj-text-box::before {
+                width: 45px;
+                height: 4px;
+                left: 25px;
+                top: 25px;
+            }
+
+            .atj-text-box h3 {
+                font-size: 25px;
+                margin-top: 12px;
+                margin-bottom: 18px;
+            }
+
+            .atj-text-box p {
+                font-size: 14px;
+                line-height: 1.75;
+            }
+        }
+
+        /* Small Mobile */
+
+        @media (max-width: 480px) {
+
+            .atj-image-box {
+                min-height: 220px;
+                padding: 20px 15px;
+            }
+
+            .atj-text-box {
+                padding: 30px 20px;
+            }
+
+            .atj-text-box h3 {
+                font-size: 23px;
+            }
+
+            .atj-text-box p {
+                font-size: 13px;
+            }
+
+            .atj-text-box::before {
+                left: 20px;
+            }
+        }
